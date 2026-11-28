@@ -165,7 +165,7 @@ def render() -> None:
     st.markdown(f'<div class="eyebrow">USC SPORTS DATA ANALYTICS · {season}</div>', unsafe_allow_html=True)
     st.title("The Sixth Man Advantage")
     st.markdown('<p class="decision-question">Which bench player fits this rotation situation?</p>', unsafe_allow_html=True)
-    st.caption("One supplied season · observed rotation fit · local development")
+    st.caption("One supplied season · observed rotation fit · supplied competition data only")
 
     if not path.exists():
         st.info("No processed competition data is available yet. Run the pipeline to build this season's dashboard.")

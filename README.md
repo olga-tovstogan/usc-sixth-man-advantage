@@ -1,5 +1,7 @@
 # USC Sixth Man Advantage
 
+**Live dashboard:** https://dn352fcgrgadryczwiyrvm.streamlit.app/ (deployed from `olga-dashboard`)
+
 Development project for the November 2026 USC Sports Data Analytics Case Competition. The objective is one coach-ready decision tool for evaluating substitute players using only the supplied play-by-play data.
 
 ## Status
