@@ -1,0 +1,41 @@
+# Local environment and secrets
+.venv/
+.env
+.env.*
+!.env.example
+credentials*
+secrets*
+*.pem
+*.key
+.aws/
+.ssh/
+.streamlit/secrets.toml
+
+# Restricted inputs and derived event/player data
+data/raw/
+data/processed/*
+!data/processed/README.md
+*.zip
+*.ZIP
+
+# Runtime and generated local artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+tmp/
+output/
+*.log
+*.tmp
+*.temp
+*.bak
+~$*
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
