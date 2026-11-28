@@ -65,5 +65,5 @@ Nothing here is assigned. These are open questions we haven't explored yet. Pick
 - Does a reserve's lift hold up across the season, and how sensitive is it to the matching choices?
 - Which players' stories are worth telling on stage, and what do their actual minutes look like in the play-by-play?
 - How should the 5-6 minute pitch flow, and what will judges ask?
-- What would make the dashboard instantly clear to a coach on a timeout?
+- What would make the dashboard instantly clear to a coach on a timeout? The live version (link in README) works but looks plain. Once we agree on direction, visual polish is wide open: layout, color, player cards, a "trust gap" chart of performance vs. how high-stakes a reserve's minutes are.
 - Anything the current framing misses: matchups, closing lineups, foul trouble, pace...
