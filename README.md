@@ -4,9 +4,9 @@ Development project for the November 2026 USC Sports Data Analytics Case Competi
 
 ## Status
 
-Initial project foundation. Analytical and dashboard development takes place on `olga-dashboard` after this foundation is committed to `main`. This repository is private; nothing has been deployed, merged, or submitted. No collaborators are added.
+Working branch: `olga-dashboard`. Teammates: see [CONTRIBUTING.md](CONTRIBUTING.md) for setup, structure and the pull-request workflow. The full 2025-26 pipeline, central metric, win-probability leverage layer and Streamlit dashboard run end to end, with tests. Nothing is merged to `main`.
 
-The supplied archive contains multiple seasons although the prompt describes one season. The dashboard will use the most recent complete supplied season after coverage validation. The original PDF and ZIP remain unchanged in Downloads.
+The supplied archive contains 24 seasons although the prompt describes one. The dashboard analyses 2025-26, the most recent complete supplied season. Earlier supplied seasons are used only to train the win-probability model, which is evaluated out of sample on 2025-26.
 
 ## Environment
 
