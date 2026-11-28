@@ -1,0 +1,80 @@
+"""Rebuild local profiles, validated lineup segments and decision metrics from supplied data."""
+
+import argparse
+import json
+from pathlib import Path
+
+from src.cleaning import clean_events
+from src.extract import sha256
+from src.loading import load_events, season_path
+from src.profile import profile_events, profile_inventory
+from src.reconstruction import reconstruct_segments
+from src.validation import validate_events
+
+
+def write_json(path, value):
+    path.write_text(json.dumps(value, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def run_pipeline(season="2025-2026", raw_root="data/raw", processed_root="data/processed", inventory=False):
+    source = season_path(season, raw_root)
+    output = Path(processed_root) / season
+    output.mkdir(parents=True, exist_ok=True)
+    # Invalidate the previous success marker before any parsing; stale output must never appear current.
+    write_json(output / "run.json", {"season": season, "outputs_complete": False})
+    print(f"Loading supplied {season}: {source.name}", flush=True)
+    before = sha256(source)
+    raw = load_events(source)
+    frame = clean_events(raw)
+    print(f"Profiling {len(frame):,} rows and validating source-order events...", flush=True)
+    profile = profile_events(raw, frame, source)
+    del raw
+    coverage, validation, quarantine = validate_events(frame, season)
+    write_json(output / "profile.json", profile)
+    write_json(output / "coverage.json", coverage)
+    quarantine.to_csv(output / "quarantine.csv", index=False)
+    if not coverage["internally_complete"]:
+        write_json(output / "validation.json", validation)
+        raise ValueError("Supplied season failed internal game-boundary coverage; inspect coverage.json before choosing another season")
+    accepted = frame.loc[~frame.game_id.isin(set(quarantine.game_id))]
+    print(f"Reconstructing {validation['games_accepted']:,} accepted games; quarantining {validation['games_quarantined']:,}...", flush=True)
+    if accepted.empty:
+        raise ValueError("No games passed validation; dashboard results unavailable")
+    segments, audit = reconstruct_segments(accepted)
+    segments.to_csv(output / "segments.csv", index=False)
+    audit.to_csv(output / "game_audit.csv", index=False)
+    validation.update({"zero_duration_segments": int(segments.duration_seconds.eq(0).sum()),
+                       "zero_duration_points_for": int(segments.loc[segments.duration_seconds.eq(0), "points_for"].sum()),
+                       "accepted_points_conserved": bool(audit.conserved.all()),
+                       "accepted_seconds_conserved": bool(audit.conserved.all()),
+                       "segments": len(segments), "positive_duration_segments": int(segments.duration_seconds.gt(0).sum()),
+                       "source_sha256": before, "source_unchanged": sha256(source) == before,
+                       "required_columns_checked": True, "unique_segment_ids": bool(segments.segment_id.is_unique),
+                       "metric_duration_policy": "Zero-duration segments retain their original points in segments.csv but are excluded from rates; no points are reassigned."})
+    if not validation["source_unchanged"]:
+        raise RuntimeError("Source checksum changed during pipeline")
+    write_json(output / "validation.json", validation)
+    if inventory:
+        print("Streaming metadata inventory for every supplied CSV (no multi-season analysis)...", flush=True)
+        write_json(output / "archive_inventory.json", profile_inventory(raw_root))
+    print("Calculating matched bench metric...", flush=True)
+    from src.metrics import score_segments, summarize
+    scored = score_segments(segments)
+    summary = summarize(scored)
+    scored.to_csv(output / "scored_segments.csv", index=False)
+    summary.to_csv(output / "player_summary.csv", index=False)
+    write_json(output / "run.json", {"season": season, "source_filename": source.name, "source_sha256": before,
+                                    "rows": len(frame), "games_accepted": validation["games_accepted"],
+                                    "outputs_complete": True})
+    print(f"Complete: {len(segments):,} team-perspective segments; outputs in {output}", flush=True)
+    return {"profile": profile, "coverage": coverage, "validation": validation, "output": str(output)}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--season", default="2025-2026")
+    parser.add_argument("--raw-root", default="data/raw")
+    parser.add_argument("--processed-root", default="data/processed")
+    parser.add_argument("--inventory", action="store_true", help="Also profile widths/row counts of all supplied CSVs")
+    args = parser.parse_args()
+    run_pipeline(args.season, args.raw_root, args.processed_root, args.inventory)
