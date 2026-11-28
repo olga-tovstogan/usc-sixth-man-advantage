@@ -28,7 +28,7 @@ SUMMARY_COLUMNS = [
     "team", "player", "lift", "raw_lift", "lower", "upper", "matched_minutes",
     "total_minutes", "coverage", "games", "segments", "total_games", "total_segments",
     "eligible", "baseline_min_games", "prior_minutes", "positive_game_share",
-    "avg_leverage", "leverage_lift",
+    "avg_leverage", "leverage_lift", "leverage_lower", "leverage_upper",
 ]
 EPSILON = 1e-9
 
@@ -275,14 +275,20 @@ def summarize(
         # possession could swing win probability in that segment (see docs/win_probability.md).
         if "leverage" in matched and minutes > 0:
             weights = matched["leverage"].astype(float)
-            weighted_minutes = float((weights * matched["minutes"]).sum())
+            weighted = pd.DataFrame({"game_id": matched["game_id"],
+                                     "excess": weights * matched["excess_points"],
+                                     "minutes": weights * matched["minutes"]})
+            weighted_minutes = float(weighted["minutes"].sum())
             avg_leverage = weighted_minutes / minutes
-            leverage_lift = (12 * float((weights * matched["excess_points"]).sum())
-                             / (weighted_minutes + prior_minutes))
+            leverage_lift = 12 * float(weighted["excess"].sum()) / (weighted_minutes + prior_minutes)
+            weighted_games = weighted.groupby("game_id", sort=True, observed=True)[["excess", "minutes"]].sum()
+            leverage_lower, leverage_upper = _bootstrap_interval(
+                weighted_games, prior_minutes, seed, bootstrap_repetitions)
         else:
-            avg_leverage = leverage_lift = float("nan")
+            avg_leverage = leverage_lift = leverage_lower = leverage_upper = float("nan")
         rows.append({
             "avg_leverage": avg_leverage, "leverage_lift": leverage_lift,
+            "leverage_lower": leverage_lower, "leverage_upper": leverage_upper,
             "team": team, "player": player, "lift": lift, "raw_lift": raw_lift,
             "lower": lower, "upper": upper, "matched_minutes": minutes,
             "total_minutes": total_minutes, "coverage": minutes / total_minutes,

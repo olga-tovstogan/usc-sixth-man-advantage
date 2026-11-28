@@ -94,8 +94,14 @@ full selected team-season within the matching cells; opponent, game, and player 
 **Limitations.** This is an observational rotation-fit measure, not causal player impact. Teammates,
 opponent quality, coach selection, and unmeasured factors can explain differences. Starter count is
 partial opponent-lineup context, not a strength rating. Actual opponent lineups are available in the
-audit. Calibrated win probability and possession-based pace are **unavailable**. Shots plus turnovers
-per minute is an activity proxy only. No external basketball data is used.
+audit. Possession-based pace is **unavailable**; shots plus turnovers per minute is an activity proxy only.
+No external basketball data is used.
+
+**Game stakes.** With "Weight by game stakes" on, each minute counts in proportion to its leverage: how far
+one possession could move win probability at that score margin and time (1 = a typical moment, a tie in the
+final minute is about 6). Win probability comes from a score-and-clock model trained on the supplied 2015-16
+to 2024-25 seasons and checked out of sample on this season. It has no possession, foul or team-strength
+inputs, and stakes weighting is a modeling choice, not an observed quantity.
 
 **Use in practice.** Shortlist a reserve for film review and a controlled rotation experiment; do not
 treat a rank as a guaranteed scoring gain. The prior is transparent and selectable, not fitted or validated
@@ -214,6 +220,10 @@ def render() -> None:
         st.markdown("### Evidence threshold")
         min_minutes = st.number_input("Minimum matched minutes", min_value=1, max_value=1000, value=30, step=5, key="min_minutes")
         min_games = st.number_input("Minimum matched games", min_value=1, max_value=100, value=5, step=1, key="min_games")
+        weighting = st.toggle("Weight by game stakes", value=True, key="stakes",
+                              help="Counts each minute by how much one possession could swing win probability "
+                                   "at that score and time (1 = typical moment), using a model trained on earlier "
+                                   "supplied seasons. Same benchmark; only the weighting changes.")
         prior = st.selectbox("Neutral prior (minutes)", [0, 30, 60, 120], index=2, key="prior", help="More prior minutes pull low-exposure estimates closer to zero. This is a sensitivity setting, not learned player value.")
         st.caption("Game starters are identified separately in every game. Only game-bench exposure enters the reserve comparison.")
 
@@ -236,7 +246,8 @@ def render() -> None:
     from src.metrics import summarize
 
     summary = summarize(filtered, prior_minutes=prior, min_minutes=min_minutes, min_games=min_games)
-    eligible = summary.loc[summary["eligible"]].sort_values("lift", ascending=False)
+    measure = "leverage_lift" if weighting and summary["leverage_lift"].notna().any() else "lift"
+    eligible = summary.loc[summary["eligible"]].sort_values(measure, ascending=False)
     cards = st.columns(3)
     cards[0].metric("Reserves with enough evidence", len(eligible))
     cards[1].metric("Median exposure matched", f"{summary['coverage'].median():.0%}")
@@ -244,22 +255,25 @@ def render() -> None:
     if eligible.empty:
         st.warning("No reserve meets the evidence threshold in this situation. Broaden the selection or lower the displayed threshold; unmatched segments cannot support a lift estimate.")
     else:
-        st.altair_chart(bench_comparison(summary), width="stretch")
+        st.altair_chart(bench_comparison(summary, measure), width="stretch")
         st.caption("Dots: displayed lift. Lines: descriptive 90% game-bootstrap intervals. Zero: matched benchmark. Shared team outcomes and nonrandom rotations prevent a causal interpretation.")
         leader = eligible.iloc[0]
         st.markdown(
             f"**Observed:** {leader['player']} has the highest displayed lift in this selection "
-            f"({leader['lift']:+.2f} points per 12 minutes), based on {leader['matched_minutes']:.1f} "
+            f"({leader[measure]:+.2f} points per 12 {'stakes-weighted ' if measure != 'lift' else ''}minutes; "
+            f"typical stakes of his minutes {leader['avg_leverage']:.2f}), based on {leader['matched_minutes']:.1f} "
             f"matched minutes across {int(leader['games'])} games; {leader['coverage']:.0%} of selected exposure matched. "
             "**Inference:** this identifies a promising rotation context, with unresolved confounding. "
             "**Coaching action:** review those segments on film before testing a rotation change."
         )
     with st.expander("Compare samples and unmatched exposure"):
-        table = summary[["player", "lift", "raw_lift", "matched_minutes", "total_minutes", "coverage", "games", "total_games", "eligible"]].sort_values("lift", ascending=False, na_position="last")
+        table = summary[["player", "lift", "leverage_lift", "avg_leverage", "raw_lift", "matched_minutes", "total_minutes", "coverage", "games", "total_games", "eligible"]].sort_values(measure, ascending=False, na_position="last")
         st.dataframe(
             table,
             column_config={
                 "player": "Reserve", "lift": st.column_config.NumberColumn("Lift / 12 min", format="%+.2f"),
+                "leverage_lift": st.column_config.NumberColumn("Stakes-weighted lift", format="%+.2f"),
+                "avg_leverage": st.column_config.NumberColumn("Stakes of his minutes (1 = typical)", format="%.2f"),
                 "raw_lift": st.column_config.NumberColumn("Unshrunk lift", format="%+.2f"),
                 "matched_minutes": st.column_config.NumberColumn("Matched minutes", format="%.1f"),
                 "total_minutes": st.column_config.NumberColumn("Selected minutes", format="%.1f"),
