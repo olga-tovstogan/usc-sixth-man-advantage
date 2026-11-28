@@ -247,3 +247,24 @@ def test_vectorized_benchmark_matches_independent_direct_row_selection():
             baseline = comparison.net_points.sum() / comparison.minutes.sum()
             assert row.baseline_rate == pytest.approx(baseline)
             assert row.excess_points == pytest.approx(row.net_points - baseline * row.minutes)
+
+
+def test_leverage_lift_weights_excess_points_by_segment_leverage():
+    frame = matched_fixture()
+    frame = pd.concat([frame, pd.DataFrame([segment("e-on", "E", 6, -6, player_on=True)])],
+                      ignore_index=True)
+    frame["leverage"] = [3.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+    scored = score_segments(frame)
+    # e-on baseline: other games A-D off court = (100 + 0 + 4 - 4) / 17 minutes.
+    excess = scored.set_index("segment_id")["excess_points"]
+    result = summarize(scored, prior_minutes=0, min_minutes=0, min_games=1,
+                       bootstrap_repetitions=0).iloc[0]
+    assert result.avg_leverage == pytest.approx((3 * 6 + 1 * 6) / 12)
+    assert result.leverage_lift == pytest.approx(
+        12 * (3 * excess["a-on"] + excess["e-on"]) / (3 * 6 + 6))
+    assert result.lift == pytest.approx(12 * (excess["a-on"] + excess["e-on"]) / 12)
+
+
+def test_summary_without_leverage_column_reports_unavailable_not_zero():
+    result = summarize(score_segments(matched_fixture()), min_minutes=0, min_games=1).iloc[0]
+    assert math.isnan(result.leverage_lift) and math.isnan(result.avg_leverage)

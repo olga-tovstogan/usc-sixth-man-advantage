@@ -28,6 +28,7 @@ SUMMARY_COLUMNS = [
     "team", "player", "lift", "raw_lift", "lower", "upper", "matched_minutes",
     "total_minutes", "coverage", "games", "segments", "total_games", "total_segments",
     "eligible", "baseline_min_games", "prior_minutes", "positive_game_share",
+    "avg_leverage", "leverage_lift",
 ]
 EPSILON = 1e-9
 
@@ -270,7 +271,18 @@ def summarize(
             excess=("excess_points", "sum"), minutes=("minutes", "sum"))
         seed = int.from_bytes(hashlib.sha256(f"{team}|{player}|bench-lift-v1".encode()).digest()[:8], "big")
         lower, upper = _bootstrap_interval(game_totals, prior_minutes, seed, bootstrap_repetitions)
+        # Optional leverage weighting: the same excess points, weighted by how much a
+        # possession could swing win probability in that segment (see docs/win_probability.md).
+        if "leverage" in matched and minutes > 0:
+            weights = matched["leverage"].astype(float)
+            weighted_minutes = float((weights * matched["minutes"]).sum())
+            avg_leverage = weighted_minutes / minutes
+            leverage_lift = (12 * float((weights * matched["excess_points"]).sum())
+                             / (weighted_minutes + prior_minutes))
+        else:
+            avg_leverage = leverage_lift = float("nan")
         rows.append({
+            "avg_leverage": avg_leverage, "leverage_lift": leverage_lift,
             "team": team, "player": player, "lift": lift, "raw_lift": raw_lift,
             "lower": lower, "upper": upper, "matched_minutes": minutes,
             "total_minutes": total_minutes, "coverage": minutes / total_minutes,

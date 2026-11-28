@@ -78,7 +78,14 @@ These intervals hold context benchmarks fixed. They capture sampled within-playe
 
 The supporting action-rate proxy is the number of both-team shot and turnover event rows per minute of segment exposure. It is an observable activity measure, not possessions, pace per 48 minutes, or a possession-efficiency denominator. Free throws and offensive rebounds make those concepts different. Source `possession` and `team_possession` do not supply a validated possession counter.
 
-The initial metric uses score and time context without calling them win-probability leverage. No calibrated win probability, leverage model, or causal counterfactual is implemented. Training and validating such a model solely within the supplied data is possible future work, but it is not evidence in this version.
+Win-probability leverage is a supporting layer, documented in `docs/win_probability.md`. A score-and-clock model is trained on the supplied 2015-16 through 2024-25 seasons and evaluated out of sample on the analysis season. Each segment receives a leverage value: the mean leverage index at entry and exit, where 1.0 is an average moment. The summary then reports:
+
+```text
+avg_leverage   = sum(L_j * m_j) / sum(m_j)                       # how high-stakes the reserve's matched minutes were
+leverage_lift  = 12 * sum(L_j * e_j) / (sum(L_j * m_j) + lambda)  # e_j = n_j - b_j * m_j, same benchmark as lift
+```
+
+The benchmark `b_j` and the matching rules are unchanged; leverage only reweights the same excess points toward high-stakes minutes. Segments also carry `wp_start` and `wpa` (team win-probability change) for display. Leverage is a model-based weight, not an observed quantity or a causal counterfactual, and the model has no possession, timeout, foul or team-strength inputs.
 
 ## Interpretation limits
 

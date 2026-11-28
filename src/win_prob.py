@@ -92,6 +92,37 @@ def leverage_from_grid(grid):
     return swing.stack().rename("swing").reset_index()
 
 
+def _lookup(grid, home_margin, seconds):
+    keys = pd.DataFrame({
+        "margin": np.clip(np.asarray(home_margin), MARGIN_RANGE.min(), MARGIN_RANGE.max()).astype(int),
+        "seconds": (np.clip(np.asarray(seconds, float), 0, REG_SECONDS) // 6 * 6).astype(int),
+    })
+    return keys.merge(grid[["margin", "seconds", "wp_home", "leverage"]],
+                      on=["margin", "seconds"], how="left", validate="many_to_one")
+
+
+def add_segment_context(segments, grid):
+    """Add leverage and win-probability change to reconstructed team-perspective segments.
+
+    leverage: mean of the leverage index at segment entry and exit (1.0 = average moment).
+    wp_start / wpa: the team's win probability at entry and its change over the segment.
+    Both use the out-of-sample score-and-clock grid; neither is an observed quantity.
+    """
+    frame = segments.copy()
+    sign = np.where(frame["is_home"].astype(bool), 1, -1)
+    start = game_seconds_remaining(frame["period"], frame["start_remaining_seconds"])
+    end = game_seconds_remaining(frame["period"], frame["end_remaining_seconds"])
+    entry = _lookup(grid, sign * frame["entry_margin"], start)
+    exit_ = _lookup(grid, sign * (frame["entry_margin"] + frame["net_points"]), end)
+    if entry[["wp_home", "leverage"]].isna().any().any() or exit_[["wp_home", "leverage"]].isna().any().any():
+        raise ValueError("Segment state outside the win-probability grid")
+    to_team = lambda wp: np.where(sign == 1, wp, 1 - wp)
+    frame["leverage"] = (entry["leverage"].to_numpy() + exit_["leverage"].to_numpy()) / 2
+    frame["wp_start"] = to_team(entry["wp_home"].to_numpy())
+    frame["wpa"] = to_team(exit_["wp_home"].to_numpy()) - frame["wp_start"]
+    return frame
+
+
 def evaluate(model, states):
     p = np.clip(predict(model, states["margin"], states["seconds"]), 1e-6, 1 - 1e-6)
     y = states["home_win"].to_numpy()

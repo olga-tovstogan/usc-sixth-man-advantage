@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 import pandas as pd
 
 from src import win_prob
@@ -50,3 +51,19 @@ def test_leverage_is_higher_in_close_late_states():
     lev = win_prob.leverage_from_grid(grid).set_index(["seconds", "margin"])["swing"]
     assert lev[(60, 0)] > lev[(2400, 0)]
     assert lev[(60, 0)] > lev[(60, 20)]
+
+
+def test_add_segment_context_uses_team_perspective():
+    m, s = np.meshgrid(win_prob.MARGIN_RANGE, win_prob.SECONDS_GRID)
+    grid = pd.DataFrame({"margin": m.ravel(), "seconds": s.ravel()})
+    grid["wp_home"] = 1 / (1 + np.exp(-grid["margin"] / np.sqrt(grid["seconds"] / 60 + 1)))
+    grid["leverage"] = 1.0
+    segments = pd.DataFrame({
+        "is_home": [True, False], "period": [4, 4], "start_remaining_seconds": [120, 120],
+        "end_remaining_seconds": [60, 60], "entry_margin": [3, -3], "net_points": [2, -2]})
+    out = win_prob.add_segment_context(segments, grid)
+    assert out["wp_start"].iloc[0] > 0.5 > out["wp_start"].iloc[1]
+    assert out["wp_start"].sum() == pytest.approx(1)
+    assert out["wpa"].iloc[0] > 0 > out["wpa"].iloc[1]
+    assert out["wpa"].iloc[0] == pytest.approx(-out["wpa"].iloc[1])
+    assert (out["leverage"] == 1).all()

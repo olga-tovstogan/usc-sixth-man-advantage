@@ -4,12 +4,15 @@ import argparse
 import json
 from pathlib import Path
 
+import pandas as pd
+
 from src.cleaning import clean_events
 from src.extract import sha256
 from src.loading import load_events, season_path
 from src.profile import profile_events, profile_inventory
 from src.reconstruction import reconstruct_segments
 from src.validation import validate_events
+from src.win_prob import add_segment_context, build as build_win_prob
 
 
 def write_json(path, value):
@@ -41,6 +44,12 @@ def run_pipeline(season="2025-2026", raw_root="data/raw", processed_root="data/p
     if accepted.empty:
         raise ValueError("No games passed validation; dashboard results unavailable")
     segments, audit = reconstruct_segments(accepted)
+    grid_path = Path(processed_root) / "win_prob_grid.csv"
+    if not grid_path.exists():
+        print("Training out-of-sample win-probability model on earlier supplied seasons...", flush=True)
+        first = int(season[:4])
+        build_win_prob(Path(source).parent, processed_root, [f"{y}-{y + 1}" for y in range(first - 10, first)], season)
+    segments = add_segment_context(segments, pd.read_csv(grid_path))
     segments.to_csv(output / "segments.csv", index=False)
     audit.to_csv(output / "game_audit.csv", index=False)
     validation.update({"zero_duration_segments": int(segments.duration_seconds.eq(0).sum()),
