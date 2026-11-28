@@ -2,11 +2,11 @@
 
 Welcome. This is the USC MSBA Sixth Man Advantage submission (deck and repo lock **Thu Dec 3, 2026, 12:00 noon PST**; presentation Fri Dec 4). Read this first, then `docs/methodology.md`.
 
-## Workflow
+## How we work together
 
-- `main` holds the initial foundation only. **Never push to `main`.**
-- The working branch is `olga-dashboard`. Do not push to it directly either.
-- Make your own branch from it, and open a pull request back into `olga-dashboard`. Olga reviews and merges.
+These are light norms so nobody's work gets overwritten, not rules about who does what.
+
+- Make your own branch from `olga-dashboard` and open a pull request back into it. That way everyone can see and discuss a change before it lands. Please don't push to `main`.
 
 ```bash
 git fetch origin
@@ -16,9 +16,10 @@ git push -u origin yourname/short-topic
 # then open a PR on GitHub with base = olga-dashboard
 ```
 
-- Keep PRs small and about one thing. Pull (`git pull --rebase origin olga-dashboard`) before you start each session.
-- Want to change the metric or the dashboard's main view? Open an issue or message the team first. Those choices drive the deck.
-- Follow `AGENTS.md` (also read by AI assistants): supplied data only, no raw or derived event data in Git, never fabricate results, label observed data vs inference vs recommendation.
+- Pull (`git pull --rebase origin olga-dashboard`) before you start, and keep PRs focused so they're easy to review.
+- If you see a better angle on the metric or the main dashboard view, say so in the team chat. Those choices shape the deck, so it helps to decide them together.
+- A suggested rhythm: new features by Wednesday noon, then polish and rehearsal until the Thursday noon lock.
+- `AGENTS.md` lists the data rules (also read by AI assistants): supplied data only, no raw or derived event data in Git, never fabricate results.
 
 ## Run it
 
@@ -57,9 +58,12 @@ For every stretch a reserve (a player who did not start that game) is on court, 
 - The win-probability model is trained on 2015-16 to 2024-25 and tested on 2025-26: Brier 0.163 vs 0.247 for a constant guess, well calibrated across deciles.
 - 464 team-reserve pairs meet the default evidence threshold (30 matched minutes, 5 games). Median match coverage is about 90%.
 
-## Open work (claim one in the team chat)
+## Ideas welcome
 
-- Robustness: split-season reliability of the lift, sensitivity to the prior and matching bands
-- Findings: case studies to check on film/play-by-play for the deck
-- Deck and 5-6 minute pitch script; Q&A prep sheet
-- Dashboard polish and hosted deployment check
+Nothing here is assigned. These are open questions we haven't explored yet. Pick one, change it, or bring your own angle. Fresh perspectives are the point.
+
+- Does a reserve's lift hold up across the season, and how sensitive is it to the matching choices?
+- Which players' stories are worth telling on stage, and what do their actual minutes look like in the play-by-play?
+- How should the 5-6 minute pitch flow, and what will judges ask?
+- What would make the dashboard instantly clear to a coach on a timeout?
+- Anything the current framing misses: matchups, closing lineups, foul trouble, pace...
