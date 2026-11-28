@@ -158,6 +158,10 @@ def render() -> None:
     root = Path(os.environ.get("USC_PROCESSED_ROOT", str(PROJECT_ROOT / "data" / "processed")))
     data_dir = root / season
     path = data_dir / "segments.csv"
+    if "USC_PROCESSED_ROOT" not in os.environ and not path.exists():
+        # Hosted app: no local pipeline output, so read the committed compact export.
+        data_dir = PROJECT_ROOT / "deploy" / season
+        path = data_dir / "segments.csv.gz"
     st.markdown(f'<div class="eyebrow">USC SPORTS DATA ANALYTICS · {season}</div>', unsafe_allow_html=True)
     st.title("The Sixth Man Advantage")
     st.markdown('<p class="decision-question">Which bench player fits this rotation situation?</p>', unsafe_allow_html=True)
@@ -224,7 +228,7 @@ def render() -> None:
                               help="Counts each minute by how much one possession could swing win probability "
                                    "at that score and time (1 = typical moment), using a model trained on earlier "
                                    "supplied seasons. Same benchmark; only the weighting changes.")
-        prior = st.selectbox("Neutral prior (minutes)", [0, 30, 60, 120], index=2, key="prior", help="More prior minutes pull low-exposure estimates closer to zero. This is a sensitivity setting, not learned player value.")
+        prior = st.selectbox("Neutral prior (minutes)", [0, 60, 120, 240, 480, 960], index=4, key="prior", help="More prior minutes pull low-exposure estimates closer to zero. 480 is the value that best predicted second-half-of-season lift from first-half data (see docs/validation.md); the others are sensitivity checks.")
         st.caption("Game starters are identified separately in every game. Only game-bench exposure enters the reserve comparison.")
 
     filtered = stage_rows.loc[

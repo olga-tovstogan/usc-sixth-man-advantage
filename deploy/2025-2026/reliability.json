@@ -1,0 +1,89 @@
+{
+  "split_half": [
+    {
+      "split": "alternating",
+      "measure": "lift",
+      "reserves": 380,
+      "min_minutes_each_half": 60.0,
+      "pearson_r": 0.2869311620630948,
+      "spearman_rho": 0.2487473852603586,
+      "spearman_brown_full_season": 0.4459153224685492,
+      "sign_agreement": 0.5684210526315789
+    },
+    {
+      "split": "alternating",
+      "measure": "leverage_lift",
+      "reserves": 380,
+      "min_minutes_each_half": 60.0,
+      "pearson_r": 0.2618233159143725,
+      "spearman_rho": 0.23988378691935835,
+      "spearman_brown_full_season": 0.4149920398715154,
+      "sign_agreement": 0.5842105263157895
+    },
+    {
+      "split": "chronological",
+      "measure": "lift",
+      "reserves": 372,
+      "min_minutes_each_half": 60.0,
+      "pearson_r": 0.26989799061903313,
+      "spearman_rho": 0.23540253988871,
+      "spearman_brown_full_season": 0.42507034834737684,
+      "sign_agreement": 0.5645161290322581
+    },
+    {
+      "split": "chronological",
+      "measure": "leverage_lift",
+      "reserves": 372,
+      "min_minutes_each_half": 60.0,
+      "pearson_r": 0.2883624451572229,
+      "spearman_rho": 0.24417319580323238,
+      "spearman_brown_full_season": 0.4476418048991379,
+      "sign_agreement": 0.5725806451612904
+    }
+  ],
+  "shrinkage": {
+    "priors": [
+      {
+        "prior_minutes": 0,
+        "reserves": 431,
+        "weighted_mse": 9.886796586978683
+      },
+      {
+        "prior_minutes": 30,
+        "reserves": 431,
+        "weighted_mse": 8.451061745583448
+      },
+      {
+        "prior_minutes": 60,
+        "reserves": 431,
+        "weighted_mse": 7.775943251224909
+      },
+      {
+        "prior_minutes": 120,
+        "reserves": 431,
+        "weighted_mse": 7.107252077444244
+      },
+      {
+        "prior_minutes": 240,
+        "reserves": 431,
+        "weighted_mse": 6.606953399371126
+      },
+      {
+        "prior_minutes": 480,
+        "reserves": 431,
+        "weighted_mse": 6.376953234553134
+      },
+      {
+        "prior_minutes": 960,
+        "reserves": 431,
+        "weighted_mse": 6.388930170254225
+      },
+      {
+        "prior_minutes": 1920,
+        "reserves": 431,
+        "weighted_mse": 6.519691141305774
+      }
+    ],
+    "best_prior_minutes": 480
+  }
+}

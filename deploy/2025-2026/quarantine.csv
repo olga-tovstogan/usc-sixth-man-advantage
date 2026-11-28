@@ -1,0 +1,8 @@
+game_id,source_row,code,detail
+0022500449,279697,clock_reversal,Previous row 279696: 0:09:27; current 0:09:30
+0022500508,313423,invalid_lineup_snapshot,Non-substitution row lacks ten distinct nonempty players
+0022500508,313423,score_during_invalid_lineup,Cannot attribute scoring to an incomplete snapshot
+0022500508,313423,substitution_snapshot_disagreement,Entered/left fields do not explain the lineup after the substitution batch
+0022500508,313427,substitution_exit_not_on_court,Draymond Green
+0022501105,656234,invalid_lineup_snapshot,Non-substitution row lacks ten distinct nonempty players
+0022501105,656235,substitution_exit_not_on_court,Anthony Gill

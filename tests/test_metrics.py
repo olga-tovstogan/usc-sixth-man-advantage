@@ -40,7 +40,7 @@ def test_exact_other_game_off_court_baseline_and_shrinkage():
     assert row.baseline_games == 3
     assert row.baseline_rate == pytest.approx(0)
     assert row.excess_points == pytest.approx(6)
-    result = summarize(scored, min_minutes=0, min_games=1).iloc[0]
+    result = summarize(scored, prior_minutes=60, min_minutes=0, min_games=1).iloc[0]
     assert result.raw_lift == pytest.approx(12)
     assert result.lift == pytest.approx(12 * 6 / 66)
     assert result.coverage == 1
@@ -120,7 +120,7 @@ def test_exposure_weighted_calculation_not_mean_of_segment_rates():
         segment("a1", "A", 1, 2, player_on=True),
         segment("a2", "A", 9, 0, player_on=True),
     ])], ignore_index=True)
-    result = summarize(score_segments(frame), min_minutes=0, min_games=1).iloc[0]
+    result = summarize(score_segments(frame), prior_minutes=60, min_minutes=0, min_games=1).iloc[0]
     assert result.raw_lift == pytest.approx(12 * 2 / 10)
     assert result.lift == pytest.approx(12 * 2 / 70)
     assert result.segments == 2
@@ -159,8 +159,8 @@ def test_game_cluster_interval_reproducible_and_prior_sensitivity():
         segment("f-on", "F", 6, 9, player_on=True),
     ])
     scored = score_segments(pd.DataFrame(rows))
-    first = summarize(scored, min_minutes=0, min_games=1)
-    second = summarize(scored.sample(frac=1, random_state=21), min_minutes=0, min_games=1)
+    first = summarize(scored, prior_minutes=60, min_minutes=0, min_games=1)
+    second = summarize(scored.sample(frac=1, random_state=21), prior_minutes=60, min_minutes=0, min_games=1)
     pd.testing.assert_frame_equal(first, second)
     assert first.iloc[0].lower < first.iloc[0].upper
     assert first.iloc[0].games == 3
@@ -268,3 +268,17 @@ def test_leverage_lift_weights_excess_points_by_segment_leverage():
 def test_summary_without_leverage_column_reports_unavailable_not_zero():
     result = summarize(score_segments(matched_fixture()), min_minutes=0, min_games=1).iloc[0]
     assert math.isnan(result.leverage_lift) and math.isnan(result.avg_leverage)
+
+
+def test_zero_leverage_exposure_without_prior_is_unavailable_not_an_error():
+    frame = matched_fixture()
+    frame["leverage"] = 0.0
+    result = summarize(score_segments(frame), prior_minutes=0, min_minutes=0, min_games=1).iloc[0]
+    assert result.avg_leverage == 0
+    assert math.isnan(result.leverage_lift)
+
+
+def test_default_prior_is_the_reliability_selected_value():
+    from src.metrics import DEFAULT_PRIOR_MINUTES
+    result = summarize(score_segments(matched_fixture()), min_minutes=0, min_games=1).iloc[0]
+    assert result.prior_minutes == DEFAULT_PRIOR_MINUTES == 480

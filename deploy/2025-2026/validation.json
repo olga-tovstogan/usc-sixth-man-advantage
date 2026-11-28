@@ -1,0 +1,31 @@
+{
+  "games_total": 1322,
+  "games_accepted": 1319,
+  "games_quarantined": 3,
+  "quarantine_reasons": {
+    "clock_reversal": 1,
+    "invalid_lineup_snapshot": 2,
+    "score_during_invalid_lineup": 1,
+    "substitution_snapshot_disagreement": 1,
+    "substitution_exit_not_on_court": 2
+  },
+  "warnings": {
+    "repeated_game_play_keys_retained": 199,
+    "extra_end_of_game_rows": 1,
+    "transient_invalid_substitution_snapshots": 110918
+  },
+  "event_order": "source_row; repeated play IDs retained",
+  "raw_rows": 762154,
+  "accepted_rows": 760483,
+  "zero_duration_segments": 6390,
+  "zero_duration_points_for": 398,
+  "accepted_points_conserved": true,
+  "accepted_seconds_conserved": true,
+  "segments": 91404,
+  "positive_duration_segments": 85014,
+  "source_sha256": "a5da7ac158b28124602af62739867425d48316e0d92a8c58146b9e37f4eb3a85",
+  "source_unchanged": true,
+  "required_columns_checked": true,
+  "unique_segment_ids": true,
+  "metric_duration_policy": "Zero-duration segments retain their original points in segments.csv but are excluded from rates; no points are reassigned."
+}

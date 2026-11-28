@@ -31,6 +31,9 @@ SUMMARY_COLUMNS = [
     "avg_leverage", "leverage_lift", "leverage_lower", "leverage_upper",
 ]
 EPSILON = 1e-9
+# Chosen by src/reliability.py: early-season lift with this prior best predicts
+# later-season lift on 2025-26 (minutes-weighted error; see docs/validation.md).
+DEFAULT_PRIOR_MINUTES = 480.0
 
 
 def _names(value, column):
@@ -205,7 +208,7 @@ def _quantile(values, probability):
 
 
 def _bootstrap_interval(game_totals, prior_minutes, seed, repetitions):
-    if len(game_totals) < 2 or repetitions == 0:
+    if len(game_totals) < 2 or repetitions == 0 or float(game_totals.iloc[:, 1].sum()) <= 0:
         return float("nan"), float("nan")
     rng = random.Random(seed)
     observations = list(game_totals.itertuples(index=False, name=None))
@@ -214,13 +217,14 @@ def _bootstrap_interval(game_totals, prior_minutes, seed, repetitions):
         sample = rng.choices(observations, k=len(observations))
         excess = sum(row[0] for row in sample)
         minutes = sum(row[1] for row in sample)
-        estimates.append(12 * excess / (minutes + prior_minutes))
+        estimates.append(12 * excess / (minutes + prior_minutes)
+                         if minutes + prior_minutes > 0 else float("nan"))
     return _quantile(estimates, 0.05), _quantile(estimates, 0.95)
 
 
 def summarize(
     scored: pd.DataFrame,
-    prior_minutes: float = 60.0,
+    prior_minutes: float = DEFAULT_PRIOR_MINUTES,
     min_minutes: float = 30.0,
     min_games: int = 5,
     *,
@@ -280,7 +284,9 @@ def summarize(
                                      "minutes": weights * matched["minutes"]})
             weighted_minutes = float(weighted["minutes"].sum())
             avg_leverage = weighted_minutes / minutes
-            leverage_lift = 12 * float(weighted["excess"].sum()) / (weighted_minutes + prior_minutes)
+            denominator = weighted_minutes + prior_minutes
+            leverage_lift = (12 * float(weighted["excess"].sum()) / denominator
+                             if denominator > 0 else float("nan"))
             weighted_games = weighted.groupby("game_id", sort=True, observed=True)[["excess", "minutes"]].sum()
             leverage_lower, leverage_upper = _bootstrap_interval(
                 weighted_games, prior_minutes, seed, bootstrap_repetitions)

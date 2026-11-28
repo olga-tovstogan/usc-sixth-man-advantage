@@ -82,9 +82,9 @@ def test_dashboard_filters_thresholds_and_prior(test_processed):
     assert app.metric[0].value == "2"
     assert app.metric[1].value == "100%"
     assert app.metric[2].value == "20"
-    assert app.selectbox(key="prior").value == 60
+    assert app.selectbox(key="prior").value == 480
     default_lift = float(app.dataframe[0].value.iloc[0]["lift"])
-    assert default_lift == pytest.approx(12 * 20 / (40 + 60))
+    assert default_lift == pytest.approx(12 * 20 / (40 + 480))
 
     app.selectbox(key="prior").set_value(0).run(timeout=45)
     assert not app.exception
@@ -109,4 +109,4 @@ def test_optional_game_filter_changes_exposure_not_benchmarks(test_processed):
     assert table["total_games"].eq(1).all()
     assert table["matched_minutes"].eq(2).all()
     assert table["coverage"].eq(1).all()
-    assert table["lift"].eq(12 / 62).all()
+    assert table["lift"].eq(12 / (2 + 480)).all()

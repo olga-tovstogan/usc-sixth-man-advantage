@@ -1,0 +1,21 @@
+{
+  "season": "2025-2026",
+  "games": 1322,
+  "date_min": "2025-10-21",
+  "date_max": "2026-06-13",
+  "data_sets": {
+    "NBA 2025 In-Season Tournament": 67,
+    "NBA 2025-2026 Regular Season": 1164,
+    "NBA 2026 Play-In": 6,
+    "NBA 2026 Playoffs": 85
+  },
+  "all_games_have_opening_and_terminal_events": true,
+  "all_period_boundaries_present": true,
+  "period_count_distribution": {
+    "6": 9,
+    "4": 1262,
+    "5": 51
+  },
+  "evidence_limit": "Internal coverage of supplied games only; no external schedule was consulted or inferred.",
+  "internally_complete": true
+}

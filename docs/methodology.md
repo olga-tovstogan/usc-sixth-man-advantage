@@ -55,10 +55,10 @@ M = sum(m_j)
 E = sum(n_j - b_j * m_j)
 raw_lift = 12 * E / M
 displayed_lift(lambda) = 12 * E / (M + lambda)
-default lambda = 60 minutes
+default lambda = 480 minutes   # chosen out of sample, see docs/validation.md
 ```
 
-The unshrunk units are points of margin above the contextual off-court benchmark per 12 minutes. The displayed score multiplies that rate by `M/(M+lambda)`, pulling small-sample comparisons toward zero. This fixed neutral pseudo-exposure is a transparent stabilization choice, not a fitted Bayesian posterior. The interface supports sensitivity checks at 0, 30, 60, and 120 minutes. Rankings that change materially across these choices need additional review.
+The unshrunk units are points of margin above the contextual off-court benchmark per 12 minutes. The displayed score multiplies that rate by `M/(M+lambda)`, pulling small-sample comparisons toward zero. This fixed neutral pseudo-exposure is a transparent stabilization choice, selected empirically rather than as a fitted Bayesian posterior. The default was chosen by an out-of-sample check (docs/validation.md): first-half-of-season lift with lambda = 480 best predicted second-half lift. The interface supports sensitivity checks at 0, 60, 120, 240, 480 and 960 minutes. Rankings that change materially across these choices need additional review.
 
 Aggregate excess points and exposure before division. Averaging segment rates would give a one-second stint the same influence as a long rotation and is not used. Simultaneous reserves share team outcomes; do not sum their scores as if they were separate points contributed.
 
