@@ -70,6 +70,7 @@ def validate_events(frame, season=""):
             issue(first, "incomplete_game_boundaries", "Missing opening, terminal, or contiguous complete period boundaries")
         warnings["extra_end_of_game_rows"] += max(0, int(game.event_type.eq("end of game").sum()) - 1)
         prev = None
+        batch = None
         for row in rows:
             a, h = lineups(row)
             valid = valid_lineups(a, h)
@@ -107,26 +108,39 @@ def validate_events(frame, season=""):
                     issue(row, "time_during_incomplete_substitution", "Clock elapsed while previous snapshot was incomplete")
             if not valid and delta_a + delta_h:
                 issue(row, "score_during_invalid_lineup", "Cannot attribute scoring to an incomplete snapshot")
-            if row.event_type == "substitution" and same_period:
-                expected_a, expected_h = set(pa) - {""}, set(ph) - {""}
-                actual_a, actual_h = set(a) - {""}, set(h) - {""}
-                roster = expected_a if row.team == row.away_team else expected_h if row.team == row.home_team else None
-                if roster is None or not (row.left or row.entered):
-                    issue(row, "invalid_substitution_fields", "Missing substitution team or entered/left names")
-                else:
-                    if row.left:
-                        if row.left not in roster:
-                            issue(row, "substitution_exit_not_on_court", row.left)
-                        roster.discard(row.left)
-                    if row.entered:
-                        if row.entered in roster:
-                            issue(row, "substitution_entry_already_on_court", row.entered)
-                        roster.add(row.entered)
-                    if actual_a != expected_a or actual_h != expected_h:
-                        issue(row, "substitution_snapshot_disagreement", "Entered/left fields do not explain supplied lineup change")
-            elif same_period and row.event_type != "start of period":
-                if set(a) != set(pa) or set(h) != set(ph):
-                    issue(row, "unannounced_lineup_change", "Lineup changed without a substitution or period boundary")
+            # Substitutions are checked per batch: consecutive substitution rows. The source
+            # sometimes stamps the batch's final lineup on every row, so a row-by-row check
+            # rejects valid games. Each exit must be on court before the batch (or have
+            # entered within it), each entry must be off court, and the lineup after the
+            # batch must equal the lineup before it with every exit and entry applied.
+            # Batches that open a period are not checked: lineups may change freely there.
+            if row.event_type == "substitution":
+                if batch is None:
+                    batch = {"checked": same_period, "a": set(pa) - {""}, "h": set(ph) - {""}}
+                if batch["checked"]:
+                    roster = (batch["a"] if row.team == row.away_team else
+                              batch["h"] if row.team == row.home_team else None)
+                    if roster is None or not (row.left or row.entered):
+                        issue(row, "invalid_substitution_fields", "Missing substitution team or entered/left names")
+                    else:
+                        if row.left:
+                            if row.left not in roster:
+                                issue(row, "substitution_exit_not_on_court", row.left)
+                            roster.discard(row.left)
+                        if row.entered:
+                            if row.entered in roster:
+                                issue(row, "substitution_entry_already_on_court", row.entered)
+                            roster.add(row.entered)
+            else:
+                if batch is not None:
+                    if batch["checked"] and same_period and (
+                            set(a) - {""} != batch["a"] or set(h) - {""} != batch["h"]):
+                        issue(row, "substitution_snapshot_disagreement",
+                              "Entered/left fields do not explain the lineup after the substitution batch")
+                    batch = None
+                elif same_period and row.event_type != "start of period":
+                    if set(a) != set(pa) or set(h) != set(ph):
+                        issue(row, "unannounced_lineup_change", "Lineup changed without a substitution or period boundary")
             prev = row
     quarantined = set(item["game_id"] for item in issues)
     parsed_dates = frame.date_parsed.dropna()

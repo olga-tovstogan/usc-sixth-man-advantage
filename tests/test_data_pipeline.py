@@ -146,3 +146,51 @@ def test_season_path_rejects_unsafe_or_nonconsecutive_seasons():
         season_path("../2025-2026")
     with pytest.raises(ValueError):
         season_path("2025-2027")
+
+
+def test_period_opening_substitutions_before_complete_lineup():
+    """Source logs between-period substitutions before the new period's start row."""
+    raw = fixture_game()
+    q2 = raw.index[(raw.period == "2") & (raw.event_type == "start of period")][0]
+    exit_row = raw.loc[q2].copy()
+    exit_row.update({"event_type": "substitution", "a5": "", "left": "BENCH", "team": "AAA"})
+    entry_row = raw.loc[q2].copy()
+    entry_row.update({"event_type": "substitution", "a5": "A5", "entered": "A5", "team": "AAA"})
+    raw.loc[q2, "a5"] = "A5"
+    later = raw.index > q2
+    raw.loc[later, "a5"] = "A5"
+    raw = pd.concat([raw.loc[:q2 - 1], pd.DataFrame([exit_row, entry_row]), raw.loc[q2:]],
+                    ignore_index=True)
+    frame = clean_events(raw)
+    _, _, issues = validate_events(frame, "2025-2026")
+    assert issues.empty
+    segments, audit = reconstruct_segments(frame)
+    away = segments.loc[~segments.is_home]
+    q2_segments = away.loc[away.period.eq(2)]
+    assert q2_segments.duration_seconds.tolist() == [720]
+    assert json.loads(q2_segments.iloc[0].lineup) == ["A1", "A2", "A3", "A4", "A5"]
+    assert audit.conserved.all() and away.duration_seconds.sum() == 2880
+
+
+def _batch_stamped_with_final_lineup(final_a5="BENCH"):
+    """Same-clock exit then entry, both rows already showing the post-batch lineup."""
+    raw = fixture_game()
+    raw.loc[2, "a5"] = final_a5
+    return raw
+
+
+def test_substitution_batch_with_final_lineup_on_every_row_is_accepted():
+    raw = _batch_stamped_with_final_lineup()
+    frame = clean_events(raw)
+    _, report, issues = validate_events(frame)
+    assert issues.empty and report["games_quarantined"] == 0
+    segments, audit = reconstruct_segments(frame)
+    q1 = segments.loc[~segments.is_home & segments.period.eq(1)]
+    assert q1.points_for.tolist() == [1, 1] and audit.conserved.all()
+
+
+def test_substitution_batch_that_does_not_explain_lineup_is_quarantined():
+    raw = _batch_stamped_with_final_lineup()
+    raw.loc[3:, "a5"] = raw.loc[3:, "a5"].where(raw.loc[3:, "period"] != "1", "SOMEONE_ELSE")
+    _, _, issues = validate_events(clean_events(raw))
+    assert "substitution_snapshot_disagreement" in set(issues.code)

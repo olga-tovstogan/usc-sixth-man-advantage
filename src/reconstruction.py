@@ -53,15 +53,38 @@ def reconstruct_segments(frame):
                     "start_team_score": segment[f"start_{side}_score"],
                     "start_opponent_score": segment[f"start_{other}_score"]})
 
+        pending_period = None
         for row in rows:
             a, h = lineups(row)
             valid = valid_lineups(a, h)
             delta_a = int(row.away_score - previous_a_score)
             delta_h = int(row.home_score - previous_h_score)
+            if current is None and pending_period == row.period:
+                if not valid:
+                    if delta_a or delta_h:
+                        raise ValueError("Attempt to attribute points under an invalid lineup")
+                    continue
+                if row.remaining_seconds != period_length(row.period):
+                    raise ValueError(f"Clock ran before a complete lineup in game {game_id}")
+                current = new_segment(row, a, h)
+                pending_period = None
+                current["points_a"] += delta_a
+                current["points_h"] += delta_h
+                current["actions"] += row.event_type in {"shot", "turnover"}
+                previous_a_score, previous_h_score = int(row.away_score), int(row.home_score)
+                continue
             if current is None or row.period != current["period"]:
                 emit(current)
+                current = None
                 if not valid:
-                    raise ValueError(f"Invalid opening lineup reached reconstruction: {game_id}")
+                    # Period-boundary substitutions are logged before the new period's lineup
+                    # is complete. They carry no time or points (validation quarantines games
+                    # where they do), so the period's first segment starts at its first
+                    # complete ten-player snapshot.
+                    if delta_a or delta_h:
+                        raise ValueError("Attempt to attribute points under an invalid lineup")
+                    pending_period = row.period
+                    continue
                 current = new_segment(row, a, h)
             else:
                 # The elapsed interval belongs to the preceding stable lineup, even if this row is a sub exit.
