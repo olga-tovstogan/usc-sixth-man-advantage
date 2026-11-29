@@ -228,22 +228,38 @@ with tab_game:
 
 # ---------- Tab 2: After the Season ----------
 with tab_season:
-    st.header("Do coaches trust the right substitutes?")
-    st.markdown('<p class="lede">Every team has five players on the court and a bench of substitutes. We checked every '
-                'substitute in the league to see whether the ones coaches trust in tense moments are the ones who '
-                'actually help.</p>', unsafe_allow_html=True)
+    st.header("The problem: coaches may be trusting the wrong substitutes when games are on the line")
+    st.markdown('<p class="lede">Every team has five players on the court and a bench of substitutes. When a game is '
+                'close and nearly over, the coach picks which substitutes to trust. If those picks don\'t match who '
+                'actually helps the team, close games are being lost on the bench. Read the two ideas below, then '
+                'explore the map and judge for yourself.</p>', unsafe_allow_html=True)
 
-    # ---------- League-view filters (collapsed) ----------
-    with st.expander("Adjust the league view (optional): pick a type of game"):
-        c = st.columns(3)
-        comp = c[0].selectbox("Part of the season", ["Whole season", "Regular Season", "Playoffs"])
-        reason = c[1].selectbox("Why the substitute came in", list(REASONS))
-        unit = c[2].selectbox("Who else was on the court", ["Anyone", "Mixed with starters", "Only substitutes"])
-        c = st.columns(3)
-        b2b = c[0].selectbox("Rest", ["All games", "Second game in two nights", "Rested games"])
-        primary = c[1].toggle("Only regular substitutes", value=True,
-                              help="Players who came off the bench in at least half of their games. "
-                                   "Turn off to include starters who sometimes came off the bench.")
+    # ---------- 4. Two ideas ----------
+    st.header("Two ideas you need")
+    i = st.columns(2)
+    i[0].markdown('<div class="idea"><b class="t">1. Does the team do better with this player?</b>'
+                  'We compare the score while the player is on the court with the same team\'s score in similar '
+                  'moments without them (same score gap, same time left, similar opponents). '
+                  '<b>+2</b> means the team outscores the other side by 2 extra points for every 12 minutes '
+                  '(one quarter) this player is on. Minutes that decide games count more.</div>',
+                  unsafe_allow_html=True)
+    i[1].markdown('<div class="idea"><b class="t">2. How much does the coach trust them?</b>'
+                  'Some moments matter more than others. A basket with one minute left in a tied game can decide the '
+                  'winner; a basket when one team leads by 30 changes nothing. We call the top one-eighth of moments '
+                  '<b>"close-game moments"</b>. Trust is the share of a player\'s minutes that happen in them.</div>',
+                  unsafe_allow_html=True)
+
+    # ---------- Explore: league-view filters ----------
+    st.header("Explore the league")
+    st.markdown('<p class="small">Narrow the games to see whether the pattern holds.</p>', unsafe_allow_html=True)
+    c = st.columns(4)
+    comp = c[0].selectbox("Part of the season", ["Whole season", "Regular Season", "Playoffs"])
+    reason = c[1].selectbox("Why the substitute came in", list(REASONS))
+    unit = c[2].selectbox("Who else was on the court", ["Anyone", "Mixed with starters", "Only substitutes"])
+    b2b = c[3].selectbox("Rest", ["All games", "Second game in two nights", "Rested games"])
+    primary = st.toggle("Only regular substitutes", value=True,
+                        help="Players who came off the bench in at least half of their games. "
+                             "Turn off to include starters who sometimes came off the bench.")
 
     f = ex
     if primary:
@@ -267,33 +283,8 @@ with tab_season:
     r = g.impact.corr(g.trust) if len(g) > 2 else 0.0
     n_more, n_rethink = int((g.quadrant == PLAY_MORE).sum()), int((g.quadrant == RETHINK).sum())
 
-    # ---------- 3. The big finding ----------
-    st.markdown(f'<div class="answer"><b>Short answer: not really.</b> How much a coach trusts a substitute in '
-                f'tense moments has <b>{correlation_words(r)}</b> to do with whether that player helps the team '
-                f'outscore the opponent. Some helpful players sit when it matters, and some trusted players hurt.</div>',
-                unsafe_allow_html=True)
-    t = st.columns(3)
-    tile(t[0], f"{len(g):,}", "substitutes studied across all 30 teams")
-    tile(t[1], f"{n_more}", "help the team but rarely get the call in close games", BLUE)
-    tile(t[2], f"{n_rethink}", "get the call in close games but the team does worse with them", ORANGE)
-
-    # ---------- 4. Two ideas ----------
-    st.header("Two ideas you need")
-    i = st.columns(2)
-    i[0].markdown('<div class="idea"><b class="t">1. Does the team do better with this player?</b>'
-                  'We compare the score while the player is on the court with the same team\'s score in similar '
-                  'moments without them (same score gap, same time left, similar opponents). '
-                  '<b>+2</b> means the team outscores the other side by 2 extra points for every 12 minutes '
-                  '(one quarter) this player is on. Minutes that decide games count more.</div>',
-                  unsafe_allow_html=True)
-    i[1].markdown('<div class="idea"><b class="t">2. How much does the coach trust them?</b>'
-                  'Some moments matter more than others. A basket with one minute left in a tied game can decide the '
-                  'winner; a basket when one team leads by 30 changes nothing. We call the top one-eighth of moments '
-                  '<b>"close-game moments"</b>. Trust is the share of a player\'s minutes that happen in them.</div>',
-                  unsafe_allow_html=True)
-
     # ---------- 5. The league map (with an optional team highlight) ----------
-    st.header("The league map: each dot is one substitute")
+    st.subheader("The league map: each dot is one substitute")
     st.markdown('<p class="small">Higher = the team does better with them. Further right = the coach uses them more '
                 'when the game is close. The two colored corners are where a coach could act. '
                 'Your chosen team is highlighted.</p>', unsafe_allow_html=True)
@@ -354,7 +345,22 @@ with tab_season:
                 f'({cut:.0%} of their minutes in close-game moments); the solid line means "no better, no worse".</p>',
                 unsafe_allow_html=True)
 
-    if team:
+    # ---------- What the exploration shows ----------
+    st.header("What the map shows")
+    st.markdown(f'<div class="answer"><b>{'The problem is real.' if abs(r) < 0.35 else 'The problem is smaller in these games.'}</b> How much a coach trusts a substitute in '
+                f'tense moments has <b>{correlation_words(r)}</b> to do with whether that player helps the team '
+                f'outscore the opponent. Some helpful players sit when it matters, and some trusted players hurt.</div>',
+                unsafe_allow_html=True)
+    t = st.columns(3)
+    tile(t[0], f"{len(g):,}", "substitutes studied across all 30 teams")
+    tile(t[1], f"{n_more}", "help the team but rarely get the call in close games", BLUE)
+    tile(t[2], f"{n_rethink}", "get the call in close games but the team does worse with them", ORANGE)
+
+
+    if team and not (g.team == team).any():
+        st.info(f"No {TEAMS.get(team, team)} substitute has enough minutes in these games, so the player list "
+                "below shows the whole league. Widen the filters to bring the team back.")
+    if team and (g.team == team).any():
         # ---------- 6. Your team in one sentence ----------
         name = TEAMS.get(team, team)
         mine = g[g.team == team]
@@ -362,7 +368,9 @@ with tab_season:
         bad_share = mine.loc[mine.impact < 0, "hl_min"].sum() / close_total if close_total > 0 else 0.0
         more = mine[mine.quadrant == PLAY_MORE].sort_values("impact", ascending=False).player.tolist()
         less = mine[mine.quadrant == RETHINK].sort_values("impact").player.tolist()
-        if bad_share >= 0.5:
+        if close_total == 0:
+            lead = f"The {name} used no substitutes in close-game moments in these games."
+        elif bad_share >= 0.5:
             lead = f"The {name} give <b>most of their close-game bench minutes ({bad_share:.0%})</b> to substitutes the team does worse with."
         elif bad_share > 0:
             lead = f"The {name} give <b>{bad_share:.0%} of their close-game bench minutes</b> to substitutes the team does worse with."
