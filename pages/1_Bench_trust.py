@@ -121,13 +121,19 @@ st.markdown('<div class="eyebrow">USC Sports Analytics · NBA 2025-26 season</di
 st.title("Which substitute should the coach send in?")
 team_list = sorted(ex.team.unique())
 qp_team = st.query_params.get("team")
-tc = st.columns([1.2, 2])
+@st.dialog("How to use this dashboard")
+def how_to_use():
+    st.markdown("**During the Game** is for one decision in one game: who to send in at a specific moment.\n\n"
+                "**After the Season** is for planning rotations, roster moves and next season.\n\n"
+                "The two can disagree, because one moment is not the whole season. Both use the same measure and "
+                "adjust for how strong the opponent was.")
+
+
+tc = st.columns([1.2, 1.2, 1.6], vertical_alignment="bottom")
 team = tc[0].selectbox("Your team", team_list, index=team_list.index(qp_team) if qp_team in team_list else None,
                        placeholder="Choose a team", format_func=lambda t: f"{TEAMS.get(t, t)} ({t})")
-tc[1].markdown('<p class="small" style="margin-top:1.9rem"><b>During the Game</b> is for one decision in one game: '
-               'who to send in at a specific moment. <b>After the Season</b> is for planning rotations, roster moves '
-               'and next season. The two can disagree, because one moment is not the whole season. Both use the same '
-               'measure and adjust for how strong the opponent was.</p>', unsafe_allow_html=True)
+if tc[1].button("How to use this dashboard", icon=":material/help:"):
+    how_to_use()
 tab_game, tab_season = st.tabs(["During the Game", "After the Season"])
 
 # ---------- Tab 1: During the Game ----------
