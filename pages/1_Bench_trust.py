@@ -529,9 +529,9 @@ with tab_season:
             lead = "Every close-game bench minute you give goes to a substitute your team does better with."
         bits = []
         if more:
-            bits.append(f'<span style="color:{BLUE}"><b>We'd play more:</b></span> {", ".join(more[:3])}')
+            bits.append(f'<span style="color:{BLUE}"><b>We would play more:</b></span> {", ".join(more[:3])}')
         if less:
-            bits.append(f'<span style="color:{ORANGE}"><b>We'd take a second look at:</b></span> {", ".join(less[:3])}')
+            bits.append(f'<span style="color:{ORANGE}"><b>We would take a second look at:</b></span> {", ".join(less[:3])}')
         st.header(f"Your bench: the {name}")
         st.markdown(f'<div class="verdict">{lead}<br>{"<br>".join(bits)}</div>', unsafe_allow_html=True)
 
