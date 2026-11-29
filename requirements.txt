@@ -3,3 +3,4 @@ streamlit==1.67.0
 altair==6.3.0
 pytest==9.2.0
 scikit-learn==1.9.1
+pyarrow

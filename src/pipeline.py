@@ -73,6 +73,10 @@ def run_pipeline(season="2025-2026", raw_root="data/raw", processed_root="data/p
     summary = summarize(scored)
     scored.to_csv(output / "scored_segments.csv", index=False)
     summary.to_csv(output / "player_summary.csv", index=False)
+    from src.usage import trust_table, shot_map
+    trust = trust_table(scored, summary)
+    trust.to_csv(output / "trust.csv", index=False)
+    shot_map(accepted, segments, set(trust.loc[trust.eligible, "player"])).to_parquet(output / "bench_shots.parquet")
     write_json(output / "run.json", {"season": season, "source_filename": source.name, "source_sha256": before,
                                     "rows": len(frame), "games_accepted": validation["games_accepted"],
                                     "outputs_complete": True})
