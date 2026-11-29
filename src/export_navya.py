@@ -1,0 +1,58 @@
+"""Compact inputs for the trust-vs-impact page (pages/1_Bench_trust.py).
+
+exposures.csv.gz: matched bench exposures summed per
+  team x player x game x unit x competition x back-to-back x entry reason x high-leverage flag
+so the page can recompute the leverage-weighted lift under any filter without
+the 130 MB scored table. No raw play-by-play rows are exported.
+"""
+
+import json
+import shutil
+from pathlib import Path
+
+import pandas as pd
+
+from src.usage import HIGH_LEVERAGE
+
+
+def export(season="2025-2026", processed_root="data/processed", deploy_root="deploy"):
+    src, dst = Path(processed_root) / season, Path(deploy_root) / season / "navya"
+    dst.mkdir(parents=True, exist_ok=True)
+    s = pd.read_csv(src / "scored_segments.csv", dtype={"game_id": str},
+                    usecols=["team", "player", "game_id", "date", "data_set", "bench_players", "matched",
+                             "minutes", "excess_adj", "leverage", "entry_reason"])
+    s = s[s.matched]
+    nb = s.bench_players.str.count('"') // 2
+    s["unit"] = pd.cut(nb, [0, 1, 2, 4, 5], labels=["1 reserve", "2 reserves", "3-4 reserves", "All-bench"]).astype(str)
+    s["competition"] = s.data_set.str.extract(r"(Regular Season|In-Season Tournament|Playoffs|Play-In)")[0] \
+        .replace({"In-Season Tournament": "Regular Season", "Play-In": "Playoffs"})
+    days = pd.to_datetime(s[["team", "game_id", "date"]].drop_duplicates().sort_values("date").assign(
+        d=lambda x: pd.to_datetime(x.date)).set_index(["team", "game_id"]).d)
+    gap = days.groupby(level="team").diff().dt.days
+    s["b2b"] = pd.MultiIndex.from_frame(s[["team", "game_id"]]).map(gap.eq(1).to_dict()).fillna(False).astype(bool)
+    s["hl"] = s.leverage >= HIGH_LEVERAGE
+    s["entry_reason"] = s.entry_reason.fillna("unknown")
+    s = s.assign(lm=s.leverage * s.minutes, le=s.leverage * s.excess_adj)
+    keys = ["team", "player", "game_id", "unit", "competition", "b2b", "entry_reason", "hl"]
+    g = s.groupby(keys)[["minutes", "excess_adj", "lm", "le"]].sum().round(4).reset_index()
+    g.to_csv(dst / "exposures.csv.gz", index=False, compression={"method": "gzip", "mtime": 0})
+    for name in ["trust.csv", "team_profile.csv", "bands.csv", "clutch_test.json", "role_tests.json",
+                 "validation_extra.json", "reliability.json"]:
+        if (src / name).exists():
+            shutil.copy2(src / name, dst / name)
+    # how often each player came off the bench (starters returning from rest are not reserves)
+    seg = pd.read_csv(src / "segments.csv", usecols=["team", "game_id", "lineup", "bench_players"], dtype={"game_id": str})
+    played = seg.assign(p=seg.lineup.map(json.loads)).explode("p").drop_duplicates(["team", "game_id", "p"])
+    bench = seg.assign(p=seg.bench_players.map(json.loads)).explode("p").dropna().drop_duplicates(["team", "game_id", "p"])
+    role = pd.DataFrame({"games": played.groupby(["team", "p"]).size(), "bench_games": bench.groupby(["team", "p"]).size()})
+    role = role.fillna(0).rename_axis(["team", "player"]).reset_index()
+    role["bench_game_share"] = role.bench_games / role.games
+    role.to_csv(dst / "roles.csv", index=False)
+    shots = pd.read_parquet(src / "bench_shots.parquet")
+    shots[["team", "reserve", "x_ft", "y_ft", "made", "type", "area_detail", "leverage"]].dropna() \
+        .astype({"x_ft": "float32", "y_ft": "float32", "leverage": "float32"}).to_parquet(dst / "shots.parquet")
+    print(f"Exported {len(g):,} exposure rows to {dst}")
+
+
+if __name__ == "__main__":
+    export()

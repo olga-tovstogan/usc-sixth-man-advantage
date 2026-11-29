@@ -1,0 +1,10 @@
+{
+  "entry_split": {
+    "reserves": 296,
+    "unplanned_gap_half_r": -0.04644711751581304
+  },
+  "lineup_fit": {
+    "pairs": 1313,
+    "fit_half_r": 0.020086858905988342
+  }
+}

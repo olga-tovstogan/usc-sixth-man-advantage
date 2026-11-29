@@ -1,0 +1,19 @@
+{
+  "acting_player_on_court_share": 1.0,
+  "acting_player_off_court_rows": 0,
+  "games_with_5_distinct_starters_each_side": 1319,
+  "games": 1319,
+  "segments_with_5_player_lineups": 1.0,
+  "sub_out_rows": 82456,
+  "sub_pairs": 82456,
+  "sub_pair_self_swaps": 0,
+  "max_personal_fouls": 6.0,
+  "possessions_per_game": {
+    "mean": 96.2386353297953,
+    "min": 81.34,
+    "max": 122.06
+  },
+  "game_possession_side_gap_mean": 2.433540561031084,
+  "wp_monotone_in_margin": true,
+  "score_decrease_rows": 0
+}
