@@ -11,6 +11,7 @@ from src.extract import sha256
 from src.loading import load_events, season_path
 from src.profile import profile_events, profile_inventory
 from src.reconstruction import reconstruct_segments
+from src.possessions import add_possessions
 from src.validation import validate_events
 from src.win_prob import add_segment_context, build_in_season
 
@@ -49,6 +50,7 @@ def run_pipeline(season="2025-2026", raw_root="data/raw", processed_root="data/p
         print("Fitting single-season win-probability model (2-fold game cross-fit)...", flush=True)
         build_in_season(source, processed_root, season)
     segments = add_segment_context(segments, pd.read_csv(grid_path))
+    segments = add_possessions(segments, accepted)
     segments.to_csv(output / "segments.csv", index=False)
     audit.to_csv(output / "game_audit.csv", index=False)
     validation.update({"zero_duration_segments": int(segments.duration_seconds.eq(0).sum()),
