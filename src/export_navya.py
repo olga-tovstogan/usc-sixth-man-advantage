@@ -12,6 +12,7 @@ import json
 import shutil
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from src.usage import HIGH_LEVERAGE
@@ -61,14 +62,16 @@ def export(season="2025-2026", processed_root="data/processed", deploy_root="dep
     # lift and its game-bootstrap range from src.metrics.summarize exact.
     mom = pd.read_csv(src / "scored_segments.csv", dtype={"game_id": str},
                       usecols=["team", "player", "game_id", "minutes", "matched", "excess_adj",
-                               "baseline_games", "leverage", "phase", "margin_band", "opponent_starter_band"])
+                               "baseline_games", "leverage", "phase", "margin_band", "opponent_starter_band",
+                               "entry_margin"])
     mom = mom[mom.matched & (mom.minutes > 0)]
+    mom["lead"] = np.select([mom.entry_margin > 0, mom.entry_margin < 0], ["ahead", "behind"], "tied")
     mom = mom.assign(lm=mom.leverage * mom.minutes, lex=mom.leverage * mom.excess_adj)
-    keys = ["team", "player", "game_id", "phase", "margin_band", "opponent_starter_band"]
+    keys = ["team", "player", "game_id", "phase", "margin_band", "opponent_starter_band", "lead"]
     mom = mom.groupby(keys).agg(minutes=("minutes", "sum"), lm=("lm", "sum"), lex=("lex", "sum"),
                                 baseline_games=("baseline_games", "min")).reset_index()
     mom["leverage"] = mom.lm / mom.minutes
-    mom["excess_adj"] = mom.lex / mom.leverage
+    mom["excess_adj"] = (mom.lex / mom.leverage.where(mom.leverage > 0)).fillna(0.0)  # zero-stakes minutes carry no weight
     mom[keys + ["minutes", "leverage", "excess_adj", "baseline_games"]].round(5) \
         .to_parquet(dst / "moments.parquet", index=False)
     print(f"Exported {len(g):,} exposure rows to {dst}")

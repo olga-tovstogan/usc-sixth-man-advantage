@@ -21,7 +21,9 @@ Numbers come from `python -m src.pipeline`, `python -m src.reliability` and `pyt
 | 16 | Sub pairing matrix: data in replacement_pairs.csv / lineup_fit.csv, but pair effects are not repeatable, so not recommended as a decision feature. |
 | 12 | Hero page `pages/1_Bench_trust.py`, opened by `streamlit_app.py`. See "Dashboard (current)" below. The shot-map drill-down was removed (it added clutter and its splits did not repeat). |
 
-## Dashboard (current, 2026-11-29)
+## Dashboard (current, 2026-11-29): the Bench Trust Gap
+
+Name for the one idea: the **Bench Trust Gap**, the gap between who coaches trust in close games and who actually helps. The page speaks as the analytics staff to the coach (During the Game) and the general manager (After the Season).
 
 One measure everywhere: leverage-weighted, opponent-adjusted lift per 12 minutes, 480-minute prior, 90% game-bootstrap range. Trust = share of a reserve's bench minutes at leverage >= 1.5 (top 12.5% of moments).
 
@@ -38,3 +40,8 @@ Current numbers (default view, 385 regular substitutes): trust vs impact correla
 | Points to wins | 1 win ≈ 38 points of season margin (fit on 30 teams, r 0.97); close-game minutes average leverage 2.0. |
 | Wins left on the bench | Per team: move the "rethink" players' close-game minutes to "play more" players (or "trusted and helping" if none), never more than doubling a receiver's own close-game minutes, discounted by the 92% carry-over. Rough size, not a forecast. |
 | What-if slider | Same formula for any two players on the team; warns when the move more than doubles the receiver's close-game minutes. |
+| Plus-minus vs our measure | Raw plus-minus disagrees on help vs hurt for 145 of 385 reserves (rank corr 0.31). First-half plus-minus predicts our second-half number at 0.03 vs ours 0.37. Labeling by plus-minus shrinks the later close-game gap from +3.0 to +0.9 (range includes 0). Fair caveat: judged by raw later close-game score, both labelings do about the same (+1.2 vs +1.2), and neither predicts later raw plus-minus. |
+| Robustness | Trust vs help 0.05-0.12 and ours-vs-coach prediction (0.37-0.40 vs -0.05-0.04) hold for stakes thresholds 1.25/1.5/2.0 and cutoffs 30/60/120 min. Close-game gap: 1.25/30min: gap +2.8 (+1.6 to +4.2); 1.25/60min: gap +2.3 (+0.9 to +3.4); 1.25/120min: gap +2.5 (+1.0 to +3.8); 1.5/30min: gap +3.0 (+1.5 to +4.6); 1.5/60min: gap +3.2 (+1.6 to +4.7); 1.5/120min: gap +3.0 (+1.4 to +4.7); 2.0/30min: gap +1.8 (-1.4 to +4.6); 2.0/60min: gap +2.0 (-1.3 to +5.0); 2.0/120min: gap +0.6 (-2.2 to +3.9); weak at 2.0 (only ~4% of minutes). |
+| Teammate quality | Adjusting for the four teammates' on-court rating: rank corr 0.999, 3 of 385 change group, split-half 0.37 vs 0.37. Not folded in (no gain). |
+| Ahead vs behind | A reserve's leading-minus-trailing gap repeats moderately (r 0.27, 260 reserves); added "We're ahead / behind" to the score picker. League benches: +1.7 trailing vs -2.6 leading. |
+| Fatigue within a stint | No fade: minutes 4+ into a stint +0.3 per 12 vs earlier (range -0.1 to +0.8); median bench stint 4.3 min. |

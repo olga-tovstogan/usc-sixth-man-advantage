@@ -4,6 +4,8 @@ USC Sports Data Analytics Case Competition, November 2026 (MSBA round 1).
 
 **The question:** when a game is close, are coaches trusting the right substitutes?
 
+**The idea: the Bench Trust Gap.** The gap between who coaches trust in close games and who actually helps their team. Across the league, trust barely tracks help, and a measure built only on first-half games picks better close-game substitutes for the rest of the season than the coaches did.
+
 **The one number:** for every substitute, how much better (or worse) their team does with them on the court than the same team does in the same kind of moment without them, in points per 12 minutes. "Same kind of moment" means the same score gap, time left and opponent lineup, taken from other games. Each minute counts by how much it could swing the result (win-probability leverage), the result is adjusted for opponent strength, and small samples are pulled toward zero. We then compare that number with how often the coach actually uses the player in close-game moments.
 
 The dashboard has two tabs that use this same number:
@@ -33,6 +35,7 @@ python -m src.pipeline --season 2025-2026           # validate, rebuild lineups,
 python -m src.reliability --season 2025-2026        # split-season stability and shrinkage choice
 python -m src.export_navya                          # aggregate files for the page -> deploy/2025-2026/navya
 python -m src.navya_checks                          # backtest, minutes-load check, points-to-wins -> checks.json
+python -m src.navya_checks2                         # plus-minus comparison, robustness, teammates, ahead/behind, fatigue
 
 python -m pytest
 python -m streamlit run streamlit_app.py

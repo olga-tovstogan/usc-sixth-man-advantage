@@ -38,5 +38,220 @@
   },
   "wins_per_point": 0.026578110413562697,
   "wins_fit_r": 0.9725673616493304,
-  "close_leverage": 2.009955228585519
+  "close_leverage": 2.009955228585519,
+  "box_score": {
+    "players": 242,
+    "ours_predicts_ours": 0.3697188698840832,
+    "pm_predicts_ours": 0.028018742214176818,
+    "ours_predicts_pm": -0.06172074613330913,
+    "pm_predicts_pm": 0.08299949810965015,
+    "ours_close_gap": 2.982769362137141,
+    "ours_close_ci": [
+      1.5011317471765784,
+      4.609314061350491
+    ],
+    "pm_close_gap": 0.8696169416024052,
+    "pm_close_ci": [
+      -0.8684288724133896,
+      2.7367917185514887
+    ],
+    "ours_close_gap_raw_outcome": 1.1526519176323862,
+    "pm_close_gap_raw_outcome": 1.2380224521918384,
+    "season_players": 385,
+    "season_rank_corr": 0.3121191331963777,
+    "season_sign_disagree": 145,
+    "pm_trust_corr": 0.19135100993312332
+  },
+  "robustness": [
+    {
+      "close_threshold": 1.25,
+      "min_minutes": 30,
+      "min_games": 5,
+      "players": 385,
+      "trust_impact_corr": 0.048201322312365014,
+      "play_more": 71,
+      "rethink": 109,
+      "backtest_players": 245,
+      "metric_vs_h2": 0.3697601588226367,
+      "coach_trust_vs_h2": -0.04737165075736208,
+      "close_gap": 2.825930265723275,
+      "close_gap_lo": 1.5609086432268768,
+      "close_gap_hi": 4.224302587229636
+    },
+    {
+      "close_threshold": 1.25,
+      "min_minutes": 60,
+      "min_games": 10,
+      "players": 338,
+      "trust_impact_corr": 0.0706696319443351,
+      "play_more": 59,
+      "rethink": 94,
+      "backtest_players": 217,
+      "metric_vs_h2": 0.37545845660360827,
+      "coach_trust_vs_h2": -0.04085755222266663,
+      "close_gap": 2.289931318241151,
+      "close_gap_lo": 0.8797800257832084,
+      "close_gap_hi": 3.424915445445515
+    },
+    {
+      "close_threshold": 1.25,
+      "min_minutes": 120,
+      "min_games": 15,
+      "players": 294,
+      "trust_impact_corr": 0.09559734662331613,
+      "play_more": 51,
+      "rethink": 81,
+      "backtest_players": 178,
+      "metric_vs_h2": 0.3986837278530629,
+      "coach_trust_vs_h2": -0.0012089824186253628,
+      "close_gap": 2.526608286008426,
+      "close_gap_lo": 1.0436554068553932,
+      "close_gap_hi": 3.7677933319152768
+    },
+    {
+      "close_threshold": 1.5,
+      "min_minutes": 30,
+      "min_games": 5,
+      "players": 385,
+      "trust_impact_corr": 0.07359436214873959,
+      "play_more": 69,
+      "rethink": 107,
+      "backtest_players": 245,
+      "metric_vs_h2": 0.3697601588226367,
+      "coach_trust_vs_h2": -0.047872612945637466,
+      "close_gap": 2.982769362137141,
+      "close_gap_lo": 1.5011317471765784,
+      "close_gap_hi": 4.609314061350491
+    },
+    {
+      "close_threshold": 1.5,
+      "min_minutes": 60,
+      "min_games": 10,
+      "players": 338,
+      "trust_impact_corr": 0.09291588825135547,
+      "play_more": 57,
+      "rethink": 92,
+      "backtest_players": 217,
+      "metric_vs_h2": 0.37545845660360827,
+      "coach_trust_vs_h2": -0.026234823849270766,
+      "close_gap": 3.1567658093071396,
+      "close_gap_lo": 1.5596322493535921,
+      "close_gap_hi": 4.663937026632637
+    },
+    {
+      "close_threshold": 1.5,
+      "min_minutes": 120,
+      "min_games": 15,
+      "players": 294,
+      "trust_impact_corr": 0.1072602551862329,
+      "play_more": 50,
+      "rethink": 80,
+      "backtest_players": 178,
+      "metric_vs_h2": 0.3986837278530629,
+      "coach_trust_vs_h2": 0.008575803983547185,
+      "close_gap": 3.0238013969201702,
+      "close_gap_lo": 1.3760088879025019,
+      "close_gap_hi": 4.7293804166152125
+    },
+    {
+      "close_threshold": 2.0,
+      "min_minutes": 30,
+      "min_games": 5,
+      "players": 385,
+      "trust_impact_corr": 0.08216727413887587,
+      "play_more": 69,
+      "rethink": 107,
+      "backtest_players": 245,
+      "metric_vs_h2": 0.3697601588226367,
+      "coach_trust_vs_h2": -0.013878433009030543,
+      "close_gap": 1.8256967405130782,
+      "close_gap_lo": -1.400425859212292,
+      "close_gap_hi": 4.648142384635262
+    },
+    {
+      "close_threshold": 2.0,
+      "min_minutes": 60,
+      "min_games": 10,
+      "players": 338,
+      "trust_impact_corr": 0.11676982777596069,
+      "play_more": 56,
+      "rethink": 91,
+      "backtest_players": 217,
+      "metric_vs_h2": 0.37545845660360827,
+      "coach_trust_vs_h2": 0.014059271040623824,
+      "close_gap": 2.0349922668819813,
+      "close_gap_lo": -1.2915959166253446,
+      "close_gap_hi": 5.019907484825778
+    },
+    {
+      "close_threshold": 2.0,
+      "min_minutes": 120,
+      "min_games": 15,
+      "players": 294,
+      "trust_impact_corr": 0.11186051604163631,
+      "play_more": 50,
+      "rethink": 80,
+      "backtest_players": 178,
+      "metric_vs_h2": 0.3986837278530629,
+      "coach_trust_vs_h2": 0.039251597020945654,
+      "close_gap": 0.6095728949860688,
+      "close_gap_lo": -2.178275610823541,
+      "close_gap_hi": 3.8635709694094844
+    }
+  ],
+  "teammates": {
+    "beta_per_point": 0.2298936335015751,
+    "rank_corr": 0.9993014433752776,
+    "quadrant_changes": 3,
+    "players": 385,
+    "trust_impact_corr_tq": 0.06765013508308242,
+    "split_half_r": 0.36749111585379396,
+    "split_half_r_tq": 0.3664397994449647,
+    "metric_vs_h2_tq": 0.37815459815985075,
+    "close_gap_tq": 2.985502045270791,
+    "close_gap_tq_ci": [
+      1.4975672384136618,
+      4.587936757456514
+    ]
+  },
+  "ahead_behind": {
+    "players": 260,
+    "gap_half_r": 0.2741986134057248,
+    "ahead_rate": -2.6408651346851064,
+    "behind_rate": 1.7256855184537787
+  },
+  "fatigue": {
+    "bins": [
+      {
+        "from": 0,
+        "to": 2,
+        "minutes": 111369.79999999999,
+        "rate": -0.5440714496817806
+      },
+      {
+        "from": 2,
+        "to": 4,
+        "minutes": 44042.83333333333,
+        "rate": -0.4491864648593062
+      },
+      {
+        "from": 4,
+        "to": 6,
+        "minutes": 19101.95,
+        "rate": 0.0019351044867014528
+      },
+      {
+        "from": 6,
+        "to": 99,
+        "minutes": 7757.116666666667,
+        "rate": -0.6365096662627796
+      }
+    ],
+    "late_minus_early": 0.34328372248568273,
+    "ci": [
+      -0.1416526857436652,
+      0.7674238337257645
+    ],
+    "median_stint": 4.283333333333333
+  }
 }
