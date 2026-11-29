@@ -6,6 +6,7 @@ Impact = leverage-weighted, opponent-adjusted context lift per 12 minutes, recom
 active filters. Trust = share of the reserve's bench minutes at leverage >= 1.5.
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -143,11 +144,109 @@ def how_to_use():
                 f"**2. How much does the coach trust them?** {HELP_TRUST}")
 
 
-tc = st.columns([1.2, 1.2, 1.6], vertical_alignment="bottom")
+def _read_json(name):
+    try:
+        return json.loads((ROOT / name).read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+@st.dialog("How we know this holds up", width="large")
+def holds_up():
+    v, vx, rel = _read_json("validation.json"), _read_json("validation_extra.json"), _read_json("reliability.json")
+    clutch, roles_t, wp = _read_json("clutch_test.json"), _read_json("role_tests.json"), _read_json("win_prob_eval.json")
+    trust_t = pd.read_csv(ROOT / "trust.csv") if (ROOT / "trust.csv").exists() else pd.DataFrame()
+    elig = trust_t[trust_t.eligible] if not trust_t.empty else trust_t
+    clear = int(((elig.leverage_lower > 0) | (elig.leverage_upper < 0)).sum()) if not elig.empty else None
+    above = int((elig.leverage_lower > 0).sum()) if not elig.empty else None
+    adj = next((x for x in rel.get("split_half", []) if x.get("note") == "opponent-adjusted"), {})
+    ho = wp.get("holdout", {})
+
+    st.markdown("#### 1. The data")
+    st.markdown(f"Only the official play-by-play for one season, 2025-26. No outside data. "
+                f"**{v.get('games_accepted', '?'):,} of {v.get('games_total', '?'):,} games** pass every check; "
+                f"the other {v.get('games_quarantined', '?')} are set aside rather than guessed at "
+                f"(lineups or game clocks that could not be rebuilt reliably).")
+
+    st.markdown("#### 2. Checks we run on every game")
+    st.markdown(
+        f"- Every stretch of play has exactly 5 players per team"
+        f"{' (100%)' if vx.get('segments_with_5_player_lineups') == 1.0 else ''}, and every game has 5 different "
+        f"starters per side ({vx.get('games_with_5_distinct_starters_each_side', '?'):,} of {vx.get('games', '?'):,}).\n"
+        f"- Every substitution pairs a player leaving with a player entering "
+        f"({vx.get('sub_pairs', 0):,} of {vx.get('sub_out_rows', 0):,}), with no one swapped for themselves.\n"
+        f"- Every shooter, rebounder, free-throw shooter and player who lost the ball was actually on the court "
+        f"({vx.get('acting_player_on_court_share', 0):.0%}).\n"
+        f"- Scores never go down ({vx.get('score_decrease_rows', '?')} rows where they do).\n"
+        f"- Points and minutes add up exactly: rebuilding the game stretch by stretch reproduces every point "
+        f"and every second{'' if v.get('accepted_points_conserved') and v.get('accepted_seconds_conserved') else ' (CHECK FAILED)'}.\n"
+        f"- The chance of winning always rises with a bigger lead"
+        f"{'' if vx.get('wp_monotone_in_margin') else ' (CHECK FAILED)'}.")
+
+    st.markdown("#### 3. How the numbers are made")
+    brier = (f" It predicts results well: accuracy score {ho['brier']:.3f} against {ho['baseline_brier_constant']:.3f} "
+             f"for a guess that ignores the score and clock (lower is better), tested on games it did not learn from." if ho else "")
+    st.markdown(
+        "- A player is compared with **their own team** in the **same situation** (same score gap, same time left, "
+        "similar opponent lineup), using other games.\n"
+        "- Results are **adjusted for how strong the opponent was**.\n"
+        "- **Minutes that decide games count most**, using a win-probability model built from this season only."
+        + brier)
+
+    st.markdown("#### 4. How sure we are")
+    st.markdown(
+        "- **Patterns, not proof.** Coaches choose who plays for reasons we can't see, so a player's number can "
+        "reflect their teammates or matchups.\n"
+        f"- **Moderately stable.** A player's number in one half of the season loosely predicts the other half "
+        f"(correlation {adj.get('pearson_r', 0.33):.2f} on a 0-to-1 scale). Treat a colored dot as a reason to watch "
+        "the film, not a final verdict.\n"
+        "- **Likely ranges.** Each number comes with a 90% range from resampling whole games. "
+        + (f"Of {len(elig):,} substitutes with enough minutes, **{clear}** have a range entirely above or below zero "
+           f"({above} above, {clear - above} below); for the rest we can't rule out \"no effect\".\n" if clear is not None else "\n")
+        + "- **Small samples are pulled toward zero.** Players need at least 30 minutes over 5 games to appear, and "
+        f"low-minute numbers are shrunk toward zero (the amount of shrinking, {rel.get('shrinkage', {}).get('best_prior_minutes', 480)} "
+        "minutes, is the one that best predicted the second half of the season from the first).")
+
+    st.markdown("#### 5. What we tested and dropped")
+    st.markdown(
+        f"These ideas sound useful but **do not repeat** from one half of the season to the other, so they are shown "
+        f"as context only, never as the headline:\n"
+        f"- **\"Clutch\" players** (better only in close games): correlation {clutch.get('clutch_gap_half_r', 0):.2f} "
+        f"across {clutch.get('reserves', '?')} substitutes.\n"
+        f"- **Better when entering unexpectedly** (foul trouble, opponent run): "
+        f"{roles_t.get('entry_split', {}).get('unplanned_gap_half_r', 0):.2f} across "
+        f"{roles_t.get('entry_split', {}).get('reserves', '?')} substitutes.\n"
+        f"- **Fit with a specific starter**: {roles_t.get('lineup_fit', {}).get('fit_half_r', 0):.2f} across "
+        f"{roles_t.get('lineup_fit', {}).get('pairs', 0):,} pairs.\n"
+        "- **Compared with the player they replaced**: also repeats poorly, so it sits in \"More detail\" only.")
+
+    st.markdown("#### 6. Limits")
+    st.markdown(
+        "- One season only, so some players have few minutes.\n"
+        "- Why a substitute came in (rest, timeout, foul trouble) is inferred from the play-by-play, not recorded.\n"
+        "- No player-tracking or video data: we see who was on the court and the score, not how they played.")
+
+    with st.expander("Technical definitions (for analysts)"):
+        st.markdown(
+            "Data: official 2025-26 NBA play-by-play only. **Impact** = points of margin per 12 bench minutes above "
+            "the same team's lineups in the same score, clock and opponent-starter situation from other games, "
+            "adjusted for opponent strength, each minute weighted by win-probability leverage, and shrunk toward 0 "
+            "with a 480-minute prior. **Trust** = share of a reserve's bench minutes in the top 12.5% "
+            "highest-leverage moments (leverage ≥ 1.5). Minimum 30 matched minutes in 5 games. Quadrant split: "
+            "impact 0 and the median trust share. **During the Game** uses the same opponent-adjusted, stakes-weighted "
+            "lift through src.metrics.summarize, restricted to the chosen quarter band, score band and "
+            "opponent-starter band: 480-minute prior, 90% game-bootstrap range, at least 15 matched minutes in 3 "
+            "games. It differs from the season view only because it uses one moment's minutes.")
+
+
+tc = st.columns([1.3, 2.7], vertical_alignment="bottom")
 team = tc[0].selectbox("Your team", team_list, index=team_list.index(qp_team) if qp_team in team_list else None,
                        placeholder="Choose a team", format_func=lambda t: f"{TEAMS.get(t, t)} ({t})")
-if tc[1].button("How to use this dashboard", icon=":material/help:"):
-    how_to_use()
+with tc[1].container(horizontal=True):
+    if st.button("How to use this dashboard", icon=":material/help:"):
+        how_to_use()
+    if st.button("How we know this holds up", icon=":material/verified:"):
+        holds_up()
 tab_game, tab_season = st.tabs(["During the Game", "After the Season"])
 
 # ---------- Tab 1: During the Game ----------
@@ -439,29 +538,6 @@ with tab_season:
                         f"one half of the season to the other, so treat it as background only.")
         st.markdown(f"**Minutes in close-game moments:** {row.hl_min:,.0f} of {row.minutes:,.0f}.")
 
-    # ---------- 8. Method and caveats ----------
-    st.header("How sure are we?")
-    st.markdown(
-        "- **This shows patterns, not proof.** Coaches choose who plays for reasons we can't see, so a player's number "
-        "can reflect their teammates or matchups.\n"
-        "- **The number is moderately stable.** A player's score in one half of the season loosely predicts the other "
-        "half (correlation 0.33 on a 0-to-1 scale). Treat a colored dot as a reason to watch the film, not a final "
-        "verdict.\n"
-        "- **\"Clutch\" splits are mostly noise.** How a player did *only* in close-game moments barely repeats "
-        "(0.03), which is why we use one season-long number, weighted toward the moments that matter.\n"
-        "- **Small samples are pulled toward zero.** A player with few minutes needs a lot of evidence before their "
-        "number moves far from \"no better, no worse\".")
-    with st.expander("Technical definitions (for analysts)"):
-        st.markdown(
-            "Data: official 2025-26 NBA play-by-play only. **Impact** = points of margin per 12 bench minutes above "
-            "the same team's lineups in the same score, clock and opponent-starter situation from other games, "
-            "adjusted for opponent strength, each minute weighted by win-probability leverage, and shrunk toward 0 "
-            "with a 480-minute prior. **Trust** = share of a reserve's bench minutes in the top 12.5% "
-            "highest-leverage moments (leverage ≥ 1.5). Minimum 30 matched minutes in 5 games. Quadrant split: "
-            "impact 0 and the median trust share. **During the Game** uses the same opponent-adjusted, stakes-weighted "
-            "lift through the coach tool's src.metrics.summarize, restricted to the chosen quarter band, score band "
-            "and opponent-starter band: 480-minute prior, 90% game-bootstrap range, at least 15 matched minutes in 3 "
-            "games. It differs from the season view only because it uses one moment's minutes.")
     with st.expander("See every player in a table"):
         tbl = g.sort_values("impact", ascending=False)[["player", "team", "quadrant", "impact", "trust", "minutes", "games"]]
         st.dataframe(tbl.rename(columns={"player": "Player", "team": "Team", "quadrant": "What it suggests",
