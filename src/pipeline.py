@@ -78,6 +78,12 @@ def run_pipeline(season="2025-2026", raw_root="data/raw", processed_root="data/p
     segments = add_opponent_strength(segments, player_ratings(segments))
     segments.to_csv(output / "segments.csv", index=False)
     scored = adjust_scored(scored, segments)
+    from src.replacement import add_replacement, summarize_replacement
+    scored = add_replacement(scored, segments)
+    summarize_replacement(scored).to_csv(output / "replacement_summary.csv", index=False)
+    summarize_replacement(scored, ("team", "player", "entry_reason")).to_csv(
+        output / "replacement_by_reason.csv", index=False)
+    summarize_replacement(scored, ("team", "player", "replaced")).to_csv(output / "replacement_pairs.csv", index=False)
     summary = summarize(scored.assign(excess_points=scored.excess_adj))  # opponent-adjusted
     scored.to_csv(output / "scored_segments.csv", index=False)
     summary.to_csv(output / "player_summary.csv", index=False)

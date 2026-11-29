@@ -100,9 +100,9 @@ def tag_substitutions(frame, grid):
 
 
 def attach_entry_reason(scored, subs):
-    """Label each bench exposure with the reason of that player's latest entry."""
-    ent = subs[["game_id", "player_in", "in_row", "reason"]].rename(
-        columns={"player_in": "player", "reason": "entry_reason"}).astype({"player": "str"}).sort_values("in_row")
+    """Label each bench exposure with the reason and replaced player of that player's latest entry."""
+    ent = subs[["game_id", "player_in", "in_row", "reason", "player_out"]].rename(
+        columns={"player_in": "player", "reason": "entry_reason", "player_out": "replaced"}).astype({"player": "str"}).sort_values("in_row")
     s = scored.astype({"player": "str"}).sort_values("source_start_row")
     out = pd.merge_asof(s, ent, left_on="source_start_row", right_on="in_row",
                         by=["game_id", "player"], direction="backward")
