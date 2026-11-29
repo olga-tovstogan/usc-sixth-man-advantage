@@ -82,10 +82,9 @@ h2 {font-size: 1.55rem !important; letter-spacing: -0.02em; margin-top: 1.6rem !
 @st.cache_data
 def load():
     ex = pd.read_csv(ROOT / "exposures.csv.gz")
-    shots = pd.read_parquet(ROOT / "shots.parquet")
     bands = pd.read_csv(ROOT / "bands.csv")
     roles = pd.read_csv(ROOT / "roles.csv")
-    return ex, shots, bands, roles
+    return ex, bands, roles
 
 
 @st.cache_data
@@ -122,7 +121,7 @@ def correlation_words(r):
     return "a fair amount"
 
 
-ex, shots, bands, roles = load()
+ex, bands, roles = load()
 
 # ---------- Shared header and team choice ----------
 st.markdown('<div class="eyebrow">USC Sports Analytics · NBA 2025-26 season</div>', unsafe_allow_html=True)
@@ -266,6 +265,9 @@ def holds_up():
         "- One season only, so some players have few minutes.\n"
         "- Why a substitute came in (rest, timeout, foul trouble) is inferred from the play-by-play, not recorded.\n"
         "- No player-tracking or video data: we see who was on the court and the score, not how they played.\n"
+        "- Pace: some teams play faster than others. The play-by-play has no official possession count, so we "
+        "measure per 12 minutes and compare each player with their own team in the same moments, which already "
+        "plays at that team's usual speed.\n"
         "- Wins estimates turn points into wins with one league-wide rate fitted on this season's 30 teams "
         f"({1 / CHK['wins_per_point']:.0f} points of season margin ≈ 1 win), so treat them as rough sizes, not "
         "forecasts." if CHK else "")
@@ -617,7 +619,3 @@ with tab_season:
                                          "games": "Games"}).style.format(
             {"Team does better by (pts/12 min)": "{:+.1f}", "Share of minutes in close-game moments": "{:.0%}",
              "Minutes": "{:,.0f}"}), hide_index=True, width="stretch")
-    try:
-        st.page_link("app.py", label="Open the coach's detailed tool (more options, one team at a time)", icon="🔎")
-    except Exception:  # page run on its own (e.g. in tests) has no app.py page to link to
-        pass

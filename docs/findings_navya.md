@@ -1,6 +1,6 @@
 # Findings log (navya branch, 2025-26 only)
 
-Numbers come from `python -m src.pipeline` and `python -m src.reliability`.
+Numbers come from `python -m src.pipeline`, `python -m src.reliability` and `python -m src.navya_checks`. Items 1-16 are the exploration log; the dashboard section below describes the page as it is now.
 
 | Item | Finding |
 |---|---|
@@ -9,7 +9,7 @@ Numbers come from `python -m src.pipeline` and `python -m src.reliability`.
 | 3 | Corr(impact, high-leverage minute share) = 0.12 across 464 reserves: trust barely tracks impact. 24 clearly underused, 33 clearly overtrusted. |
 | 4 | Bench entries: 43% rest, 20% timeout, 13% garbage, 9% opponent run, 8% quarter start, 7% foul trouble. Foul-trouble entries are the weakest bench minutes (-1.0/12). |
 | 5 | Opponent adjustment changes rankings little (r 0.998) because context matching absorbs most of it; raises split-half reliability 0.29 -> 0.33. |
-| 6 | Median reserve has 39 matched high-leverage minutes. High-leverage lift: 120-min prior, 30-min cutoff (272 reserves). |
+| 6 | Median reserve has 39 matched high-leverage minutes. Shrinkage prior 480 minutes (the value that best predicted second-half lift from first-half lift); minimum 30 matched minutes in 5 games (464 eligible reserves, 385 in the default primary-reserve view). An earlier draft used a 120-minute prior; it is no longer used. |
 | 7 | Value vs the replaced player correlates 0.93 with lift; Denver reserves replacing Jokic rank lowest. |
 | 8 | Replacement metric repeats poorly (split-half r 0.05-0.13 vs 0.33 for context lift), so it is a drill-down, not the headline. Clutch gap (high minus low leverage rate) is not a repeatable trait (r 0.03, 213 reserves); 39 of 284 reserves show a "significant" gap vs ~28 expected by chance. |
 | 9 | Validation (on top of Olga's quarantine of 3 games and exact point/second conservation): every shooter, rebounder, turnover and FT player is in his team's on-court five (100%); 1,319/1,319 games have 5 distinct starters per side; every stint has 5 players; 82,456/82,456 sub exits paired, no self-swaps; max 6 PF; ~96 possessions/game; WP grid monotone in margin; scores never decrease. |
@@ -19,4 +19,22 @@ Numbers come from `python -m src.pipeline` and `python -m src.reliability`.
 | 11 | Role consistency: a reserve's gap between unplanned (foul trouble, opponent run) and planned entries does not repeat across halves (r -0.05, 296 reserves). Lineup fit with specific starters does not repeat either (r 0.02, 1,313 pairs with 40+ min per half). One season supports one number per reserve, not split-by-split profiles. |
 | 15 | Emergency-entry readiness: computed (entry_split.csv; e.g. Cam Spencer MEM +3.8, Jamir Watkins WAS +3.0 on unplanned entries) but item 11 shows the gap is noise, so show it only as context. |
 | 16 | Sub pairing matrix: data in replacement_pairs.csv / lineup_fit.csv, but pair effects are not repeatable, so not recommended as a decision feature. |
-| 12 | Hero page `pages/1_Bench_trust.py` (Streamlit multipage, next to Olga's app): trust vs impact quadrant scatter with filters (team, regular season/playoffs, staggered vs all-bench units, back-to-backs, entry reason, primary reserves only) and a half-court shot-map drill-down with a high-leverage toggle. Data: `python -m src.export_navya` -> deploy/2025-2026/navya. Default view: 385 primary reserves. |
+| 12 | Hero page `pages/1_Bench_trust.py`, opened by `streamlit_app.py`. See "Dashboard (current)" below. The shot-map drill-down was removed (it added clutter and its splits did not repeat). |
+
+## Dashboard (current, 2026-11-29)
+
+One measure everywhere: leverage-weighted, opponent-adjusted lift per 12 minutes, 480-minute prior, 90% game-bootstrap range. Trust = share of a reserve's bench minutes at leverage >= 1.5 (top 12.5% of moments).
+
+- **During the Game** (coach): pick when, score and opponent lineup; the page names the substitute the team did best with in that moment against the one the coach used most, tagged "Solid" or "Thin evidence" (minimum 15 minutes in 3 games).
+- **After the Season** (GM): filters (part of season, entry reason, who else was on court, back-to-backs, regular substitutes only), league map of impact vs trust with four quadrants, team verdict, wins left on the bench, what-if slider, player drill-down and table.
+- **Pop-ups:** "How to use this dashboard" and "How we know this holds up" (data checks, method, uncertainty, backtest, minutes-load check, tested-and-dropped ideas, limits including pace).
+
+Current numbers (default view, 385 regular substitutes): trust vs impact correlation 0.07; 69 "play more", 107 "rethink" (median trust 11%).
+
+| Check | Result |
+|---|---|
+| Backtest (label on games to 2026-01-17, test on the rest of the regular season, 245 reserves) | First-half metric predicts second-half impact (r 0.37); coaches' first-half trust does not (r -0.05). Close-game minutes later given to "play more" players: +1.1 per 12; to "rethink" players: -1.9 (90% range on the gap +1.5 to +4.6). Coaches still gave "rethink" players 2,712 close-game minutes vs 986 for "play more". A first-half number carries over at 92% of its size. |
+| Minutes load | "Play more" players stayed positive in heavier-than-usual games (+1.9 per 12) and held up no worse than reserves in general. Says nothing about minutes far beyond what they played. |
+| Points to wins | 1 win ≈ 38 points of season margin (fit on 30 teams, r 0.97); close-game minutes average leverage 2.0. |
+| Wins left on the bench | Per team: move the "rethink" players' close-game minutes to "play more" players (or "trusted and helping" if none), never more than doubling a receiver's own close-game minutes, discounted by the 92% carry-over. Rough size, not a forecast. |
+| What-if slider | Same formula for any two players on the team; warns when the move more than doubles the receiver's close-game minutes. |

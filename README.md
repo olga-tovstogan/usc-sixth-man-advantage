@@ -1,36 +1,73 @@
-# USC Sixth Man Advantage
+# Sixth Man Advantage: Bench trust
 
-**Live dashboard:** https://dn352fcgrgadryczwiyrvm.streamlit.app/ (deployed from `olga-dashboard`)
+USC Sports Data Analytics Case Competition, November 2026 (MSBA round 1).
 
-Development project for the November 2026 USC Sports Data Analytics Case Competition. The objective is one coach-ready decision tool for evaluating substitute players using only the supplied play-by-play data.
+**The question:** when a game is close, are coaches trusting the right substitutes?
 
-## Status
+**The one number:** for every substitute, how much better (or worse) their team does with them on the court than the same team does in the same kind of moment without them, in points per 12 minutes. "Same kind of moment" means the same score gap, time left and opponent lineup, taken from other games. Each minute counts by how much it could swing the result (win-probability leverage), the result is adjusted for opponent strength, and small samples are pulled toward zero. We then compare that number with how often the coach actually uses the player in close-game moments.
 
-Working branch: `olga-dashboard`. Teammates: see [CONTRIBUTING.md](CONTRIBUTING.md) for setup, structure and the pull-request workflow. The full 2025-26 pipeline, central metric, win-probability leverage layer and Streamlit dashboard run end to end, with tests. Nothing is merged to `main`.
+The dashboard has two tabs that use this same number:
 
-The supplied archive contains 24 seasons although the prompt describes one. The dashboard analyses 2025-26, the most recent complete supplied season. Earlier supplied seasons are used only to train the win-probability model, which is evaluated out of sample on 2025-26.
+- **During the Game** (for the coach): pick when in the game, the score and the opponent's lineup, and get one sentence on which substitute to send in, with a "solid" or "thin" evidence tag.
+- **After the Season** (for the general manager): a league map of impact vs. trust, with "play more" and "rethink" corners, the team's verdict, wins left on the bench, a what-if slider for moving close-game minutes, and a player drill-down.
 
-## Environment
+Two pop-ups explain the page: **How to use this dashboard** and **How we know this holds up** (data checks, method, uncertainty, backtest, limits).
 
-Use Python 3.13 and the project `.venv` selected in `.vscode/settings.json`:
+## Data: 2025-26 only
 
-```powershell
+We use only the play-by-play supplied by the organizers. The supplied archive contains 24 seasons (2002-03 to 2025-26). The case allows one season, so **every number, including the win-probability model, comes from 2025-26 alone**. No other season is read, and we use no outside data or scraping. The win-probability model is fit on 2025-26 with a 2-fold split by game, so its accuracy is always measured on games it did not learn from (`docs/win_probability.md`).
+
+Raw play-by-play is not committed. The dashboard reads small aggregated files in `deploy/2025-2026/navya/`, rebuilt by the steps below.
+
+## Run it
+
+Python 3.12 or newer (3.13 tested).
+
+```bash
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pytest
-.\.venv\Scripts\python.exe -m streamlit run app.py
+.venv/bin/pip install -r requirements.txt          # Windows: .\.venv\Scripts\pip.exe
+
+# Only needed to rebuild deploy/ from the raw data:
+python -m src.extract path/to/data-20261127T224816Z-1-001.zip --destination data/raw
+python -m src.pipeline --season 2025-2026           # validate, rebuild lineups, win probability, metric (a few minutes)
+python -m src.reliability --season 2025-2026        # split-season stability and shrinkage choice
+python -m src.export_navya                          # aggregate files for the page -> deploy/2025-2026/navya
+python -m src.navya_checks                          # backtest, minutes-load check, points-to-wins -> checks.json
+
+python -m pytest
+python -m streamlit run streamlit_app.py
 ```
+
+The committed `deploy/` files are enough to run the dashboard, so the extract and build steps are optional. If `data/processed/win_prob_grid.csv` is left from an older run, delete it before `src.pipeline` so the model is refit on 2025-26.
+
+**Hosting:** Streamlit Community Cloud, main file `streamlit_app.py`, Python 3.12+.
 
 ## Structure
 
-- `app.py`: Streamlit entry point
-- `src/`: loading, cleaning, validation, reconstruction, metrics, visualization, interface, and pipeline
-- `tests/`: calculation and data-quality checks
-- `notebooks/`: optional exploration, never the only source of a result
-- `docs/`: assignment interpretation, methodology, validation, and development notes
-- `data/raw/`: local supplied files, excluded from Git
-- `data/processed/`: local reproducible pipeline outputs, excluded from Git
+| Path | What it does |
+|---|---|
+| `streamlit_app.py` | Entry point; opens the Bench trust page |
+| `pages/1_Bench_trust.py` | The dashboard (both tabs and pop-ups) |
+| `src/extract.py`, `loading.py`, `cleaning.py` | Checksum-verified extraction and reading of the supplied season |
+| `src/validation.py`, `validate_extra.py` | Game checks; games that can't be rebuilt reliably are set aside with a reason |
+| `src/reconstruction.py`, `possessions.py` | Rebuild every stretch of play with its ten players; every point and second adds up |
+| `src/win_prob.py` | One-season win probability and leverage |
+| `src/metrics.py`, `opponent.py` | Context-matched lift, opponent adjustment, leverage weighting, game-bootstrap ranges |
+| `src/sub_reasons.py`, `usage.py` | Why each substitute came in; trust (share of minutes in close-game moments) |
+| `src/reliability.py`, `clutch.py`, `roles.py`, `replacement.py` | Stability tests, including the ideas we tested and dropped |
+| `src/export_navya.py`, `navya_checks.py` | Dashboard data and the backtest / wins checks |
+| `tests/` | Tests for each transformation, the metric and the page |
+| `docs/` | Methodology, win probability, validation, findings |
+| `app.py`, `src/interface.py` | Earlier detailed coach's tool (runs locally from `data/processed`) |
 
-## Data boundaries
+## Tests
 
-Only competition-provided data may be used. No external basketball data, scraping, fabricated results, or unsupported fields. Keep raw data, archives, credentials, local environments, and generated event/player records out of Git. Original inputs must not be changed. Pipeline commands, central metric, assumptions, and validation evidence will be documented on the development branch.
+`python -m pytest` runs the calculation, data-quality and page tests on small synthetic data, plus a smoke test that opens the dashboard on the committed `deploy/` data.
+
+## Read more
+
+- `docs/findings_navya.md`: what we found and the current dashboard
+- `docs/methodology.md`: the metric in detail
+- `docs/win_probability.md`: the win-probability model and its accuracy
+- `docs/validation.md`: data checks
+- `docs/AI_USE.md`: how we used AI tools

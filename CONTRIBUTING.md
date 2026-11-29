@@ -55,7 +55,7 @@ For every stretch a reserve (a player who did not start that game) is on court, 
 ## Current state (2025-26 season)
 
 - 1,319 of 1,322 supplied games pass validation; 3 are quarantined with reasons (`data/processed/2025-2026/quarantine.csv` after running the pipeline).
-- The win-probability model is trained on 2015-16 to 2024-25 and tested on 2025-26: Brier 0.163 vs 0.247 for a constant guess, well calibrated across deciles.
+- The win-probability model is fit on 2025-26 only (2-fold split by game, so it is always scored on games it did not learn from): Brier 0.164 vs 0.247 for a constant guess, well calibrated across deciles. No other season is used.
 - 464 team-reserve pairs meet the default evidence threshold (30 matched minutes, 5 games). Median match coverage is about 90%.
 
 ## Ideas welcome
