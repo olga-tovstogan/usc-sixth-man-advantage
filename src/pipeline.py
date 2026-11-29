@@ -74,7 +74,11 @@ def run_pipeline(season="2025-2026", raw_root="data/raw", processed_root="data/p
     subs = tag_substitutions(accepted, pd.read_csv(grid_path))
     subs.to_csv(output / "sub_reasons.csv", index=False)
     scored = attach_entry_reason(scored, subs)
-    summary = summarize(scored)
+    from src.opponent import player_ratings, add_opponent_strength, adjust_scored
+    segments = add_opponent_strength(segments, player_ratings(segments))
+    segments.to_csv(output / "segments.csv", index=False)
+    scored = adjust_scored(scored, segments)
+    summary = summarize(scored.assign(excess_points=scored.excess_adj))  # opponent-adjusted
     scored.to_csv(output / "scored_segments.csv", index=False)
     summary.to_csv(output / "player_summary.csv", index=False)
     from src.usage import trust_table, shot_map
