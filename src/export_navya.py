@@ -3,7 +3,9 @@
 exposures.csv.gz: matched bench exposures summed per
   team x player x game x unit x competition x back-to-back x entry reason x high-leverage flag
 so the page can recompute the leverage-weighted lift under any filter without
-the 130 MB scored table. No raw play-by-play rows are exported.
+the 130 MB scored table.
+moments.parquet: matched bench segments with situation bands and opponent-adjusted
+excess, for the per-moment ranking. No raw play-by-play rows are exported.
 """
 
 import json
@@ -51,6 +53,14 @@ def export(season="2025-2026", processed_root="data/processed", deploy_root="dep
     shots = pd.read_parquet(src / "bench_shots.parquet")
     shots[["team", "reserve", "x_ft", "y_ft", "made", "type", "area_detail", "leverage"]].dropna() \
         .astype({"x_ft": "float32", "y_ft": "float32", "leverage": "float32"}).to_parquet(dst / "shots.parquet")
+    # Per-moment inputs for the "Tonight's call" ranking: matched bench segments with their situation
+    # bands and the opponent-adjusted excess, so the page can call src.metrics.summarize directly.
+    mom = pd.read_csv(src / "scored_segments.csv", dtype={"game_id": str, "segment_id": str},
+                      usecols=["team", "player", "game_id", "segment_id", "minutes", "matched", "excess_adj",
+                               "baseline_games", "leverage", "phase", "margin_band", "opponent_starter_band"])
+    mom = mom[mom.matched & (mom.minutes > 0)]
+    mom.astype({"minutes": "float32", "excess_adj": "float32", "leverage": "float32"}) \
+        .to_parquet(dst / "moments.parquet", index=False)
     print(f"Exported {len(g):,} exposure rows to {dst}")
 
 
