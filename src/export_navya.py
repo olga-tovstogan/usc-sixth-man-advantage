@@ -74,6 +74,27 @@ def export(season="2025-2026", processed_root="data/processed", deploy_root="dep
     mom["excess_adj"] = (mom.lex / mom.leverage.where(mom.leverage > 0)).fillna(0.0)  # zero-stakes minutes carry no weight
     mom[keys + ["minutes", "leverage", "excess_adj", "baseline_games"]].round(5) \
         .to_parquet(dst / "moments.parquet", index=False)
+    # "Why this player": points scored and allowed per quarter with the reserve on court, against the
+    # team's other reserves (all bench minutes, not context-matched; descriptive only).
+    seg = pd.read_csv(src / "scored_segments.csv", dtype={"game_id": str},
+                      usecols=["team", "player", "minutes", "points_for", "points_against", "matched", "leverage",
+                               "excess_adj", "lineup"])
+    seg = seg[seg.minutes > 0]
+    st_ = seg.groupby(["team", "player"])[["minutes", "points_for", "points_against"]].sum().reset_index()
+    tot = st_.groupby("team")[["minutes", "points_for", "points_against"]].transform("sum")
+    st_["for_q"] = 12 * st_.points_for / st_.minutes
+    st_["against_q"] = 12 * st_.points_against / st_.minutes
+    st_["team_for_q"] = 12 * (tot.points_for - st_.points_for) / (tot.minutes - st_.minutes)
+    st_["team_against_q"] = 12 * (tot.points_against - st_.points_against) / (tot.minutes - st_.minutes)
+    st_.round(4).to_csv(dst / "style.csv", index=False)
+    # "Who to pair them with": the headline metric for each reserve x teammate on court together (matched minutes).
+    m = seg[seg.matched].assign(mate=seg.lineup.map(json.loads)).explode("mate")
+    m = m[m.mate != m.player]
+    m = m.assign(lm=m.leverage * m.minutes, lex=m.leverage * m.excess_adj)
+    pairs = m.groupby(["team", "player", "mate"]).agg(minutes=("minutes", "sum"), lm=("lm", "sum"),
+                                                      lex=("lex", "sum")).reset_index()
+    pairs[pairs.minutes >= 30].round(4).to_csv(dst / "pairs.csv.gz", index=False,
+                                               compression={"method": "gzip", "mtime": 0})
     print(f"Exported {len(g):,} exposure rows to {dst}")
 
 
