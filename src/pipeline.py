@@ -70,6 +70,10 @@ def run_pipeline(season="2025-2026", raw_root="data/raw", processed_root="data/p
     print("Calculating matched bench metric...", flush=True)
     from src.metrics import score_segments, summarize
     scored = score_segments(segments)
+    from src.sub_reasons import tag_substitutions, attach_entry_reason
+    subs = tag_substitutions(accepted, pd.read_csv(grid_path))
+    subs.to_csv(output / "sub_reasons.csv", index=False)
+    scored = attach_entry_reason(scored, subs)
     summary = summarize(scored)
     scored.to_csv(output / "scored_segments.csv", index=False)
     summary.to_csv(output / "player_summary.csv", index=False)
