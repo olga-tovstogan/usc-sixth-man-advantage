@@ -41,6 +41,13 @@ TEAMS = {
     "SAC": "Sacramento Kings", "SAS": "San Antonio Spurs", "TOR": "Toronto Raptors", "UTA": "Utah Jazz",
     "WAS": "Washington Wizards",
 }
+HELP_IMPACT = ("We compare the score while the player is on the court with the same team's score in similar "
+               "moments without them (same score gap, same time left, similar opponents). +2 means the team "
+               "outscores the other side by 2 extra points for every 12 minutes (one quarter) this player is on. "
+               "Minutes that decide games count more.")
+HELP_TRUST = ("Some moments matter more than others: a basket with one minute left in a tied game can decide the "
+              "winner, while a basket when one team leads by 30 changes nothing. We call the top one-eighth of "
+              "moments \"close-game moments\". Trust is the share of a player's minutes that happen in them.")
 REASONS = {"Any reason": None, "To rest a starter": "rest", "Start of a quarter": "quarter_start",
            "After a timeout": "timeout", "Other team on a scoring run": "opponent_run",
            "A starter in foul trouble": "foul_trouble", "Game already decided": "garbage_time"}
@@ -127,6 +134,13 @@ def how_to_use():
                 "**After the Season** is for planning rotations, roster moves and next season.\n\n"
                 "The two can disagree, because one moment is not the whole season. Both use the same measure and "
                 "adjust for how strong the opponent was.")
+    st.markdown("#### The problem")
+    st.markdown("Every team has five players on the court and a bench of substitutes. When a game is close and "
+                "nearly over, the coach picks which substitutes to trust. If those picks don't match who actually "
+                "helps the team, close games are being lost on the bench.")
+    st.markdown("#### Two ideas you need")
+    st.markdown(f"**1. Does the team do better with this player?** {HELP_IMPACT}\n\n"
+                f"**2. How much does the coach trust them?** {HELP_TRUST}")
 
 
 tc = st.columns([1.2, 1.2, 1.6], vertical_alignment="bottom")
@@ -229,27 +243,6 @@ with tab_game:
 # ---------- Tab 2: After the Season ----------
 with tab_season:
     st.header("The problem: coaches may be trusting the wrong substitutes when games are on the line")
-    st.markdown('<p class="lede">Every team has five players on the court and a bench of substitutes. When a game is '
-                'close and nearly over, the coach picks which substitutes to trust. If those picks don\'t match who '
-                'actually helps the team, close games are being lost on the bench. Read the two ideas below, then '
-                'explore the map and judge for yourself.</p>', unsafe_allow_html=True)
-
-    # ---------- 4. Two ideas ----------
-    st.header("Two ideas you need")
-    i = st.columns(2)
-    i[0].markdown('<div class="idea"><b class="t">1. Does the team do better with this player?</b>'
-                  'We compare the score while the player is on the court with the same team\'s score in similar '
-                  'moments without them (same score gap, same time left, similar opponents). '
-                  '<b>+2</b> means the team outscores the other side by 2 extra points for every 12 minutes '
-                  '(one quarter) this player is on. Minutes that decide games count more.</div>',
-                  unsafe_allow_html=True)
-    i[1].markdown('<div class="idea"><b class="t">2. How much does the coach trust them?</b>'
-                  'Some moments matter more than others. A basket with one minute left in a tied game can decide the '
-                  'winner; a basket when one team leads by 30 changes nothing. We call the top one-eighth of moments '
-                  '<b>"close-game moments"</b>. Trust is the share of a player\'s minutes that happen in them.</div>',
-                  unsafe_allow_html=True)
-
-    # ---------- Explore: league-view filters ----------
     st.header("Explore the league")
     st.markdown('<p class="small">Narrow the games to see whether the pattern holds.</p>', unsafe_allow_html=True)
     c = st.columns(4)
@@ -285,9 +278,11 @@ with tab_season:
 
     # ---------- 5. The league map (with an optional team highlight) ----------
     st.subheader("The league map: each dot is one substitute")
-    st.markdown('<p class="small">Higher = the team does better with them. Further right = the coach uses them more '
-                'when the game is close. The two colored corners are where a coach could act. '
-                'Your chosen team is highlighted.</p>', unsafe_allow_html=True)
+    ax = st.columns(2)
+    ax[0].markdown("**↑ Higher:** the team does better with them", help=HELP_IMPACT)
+    ax[1].markdown("**→ Further right:** the coach trusts them more in close-game moments", help=HELP_TRUST)
+    st.markdown('<p class="small">The two colored corners are where a coach could act. Your chosen team is '
+                'highlighted.</p>', unsafe_allow_html=True)
     xmax = max(0.3, float(g.trust.max()) * 1.05)
     ylo, yhi = min(-2.0, float(g.impact.min()) - 0.3), max(2.0, float(g.impact.max()) + 0.3)
     quads = pd.DataFrame([
