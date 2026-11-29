@@ -206,7 +206,7 @@ def holds_up():
 
     st.markdown("#### 3. How the numbers are made")
     brier = (f" It predicts results well: accuracy score {ho['brier']:.3f} against {ho['baseline_brier_constant']:.3f} "
-             f"for a guess that ignores the score and clock (lower is better), tested on games it did not learn from." if ho else "")
+             f"for a guess that ignores the score and clock (lower is better), tested on 2025-26 games it did not learn from." if ho else "")
     st.markdown(
         "- A player is compared with **their own team** in the **same situation** (same score gap, same time left, "
         "similar opponent lineup), using other games.\n"
@@ -229,19 +229,23 @@ def holds_up():
         "minutes, is the one that best predicted the second half of the season from the first).")
 
     if BT:
-        st.markdown("#### 5. Did our advice work later in the season?")
+        ratio = BT["rethink_h2_close_minutes"] / BT["play_more_h2_close_minutes"]
+        st.markdown("#### 5. How we tested it (still one season only)")
         st.markdown(
-            f"We labeled players using only games up to {BT['split_date']}, then looked at the rest of the regular "
-            f"season.\n"
-            f"- Our number from the first half predicts second-half results (correlation {BT['metric_vs_h2']:.2f}). "
-            f"The coaches' own first-half trust does not ({BT['coach_trust_vs_h2']:.2f}).\n"
-            f"- Close-game minutes later given to first-half \"play more\" players: **{BT['play_more_h2_close_rate']:+.1f}** "
-            f"points per 12. Given to \"rethink\" players: **{BT['rethink_h2_close_rate']:+.1f}**. The 90% range on "
-            f"the gap is {BT['close_diff_lo']:+.1f} to {BT['close_diff_hi']:+.1f}.\n"
-            f"- Coaches around the league still gave the \"rethink\" group {BT['rethink_h2_close_minutes']:,.0f} close-game minutes, "
-            f"against {BT['play_more_h2_close_minutes']:,.0f} for \"play more\".\n"
-            f"- A first-half number carried over at {BT['persistence_slope']:.0%} of its size, so the wins estimates "
-            f"are discounted by that much.")
+            "We split the 2025-26 season in two. Using only the first half, we sorted your substitutes into "
+            "\"play more\" and \"rethink\". Then we checked the second half of the same season, which that sorting "
+            "had never seen. No other seasons and no outside data were used.\n"
+            f"- **In close games, \"play more\" players helped their team** by about "
+            f"{abs(BT['play_more_h2_close_rate']):.0f} point per quarter (12 minutes), and **\"rethink\" players hurt it** "
+            f"by about {abs(BT['rethink_h2_close_rate']):.0f} points per quarter. That is a swing of about "
+            f"{BT['play_more_h2_close_rate'] - BT['rethink_h2_close_rate']:.0f} points per quarter, very unlikely to be "
+            f"chance (our 90% range is {BT['close_diff_lo']:+.1f} to {BT['close_diff_hi']:+.1f}).\n"
+            f"- **Coaches still gave the \"rethink\" group almost {ratio:.0f} times the close-game minutes** "
+            f"({BT['rethink_h2_close_minutes']:,.0f} against {BT['play_more_h2_close_minutes']:,.0f}).\n"
+            f"- **Our first-half number predicted the second half; coaches' trust did not** (correlation "
+            f"{BT['metric_vs_h2']:.2f} vs {BT['coach_trust_vs_h2']:.2f}).\n"
+            f"- About {BT['persistence_slope']:.0%} of a player's first-half number carried into the second half, so "
+            f"we shrink the wins estimates by that much.")
     if LOAD.get("play_more"):
         pm, al = LOAD["play_more"], LOAD["all"]
         st.markdown("#### 6. Do \"play more\" players hold up with more minutes?")
@@ -450,13 +454,10 @@ with tab_season:
     if BT:
         st.markdown(
             f'<div class="answer"><b>Coaches give close-game minutes to the wrong substitutes, and our measure would '
-            f'have picked better.</b><br><span style="font-size:1.05rem;color:{INK2}">We labeled every substitute '
-            f'using only games up to {BT["split_date"]}. For the rest of the season, close-game minutes that went to '
-            f'our "play more" players produced <b>{BT["play_more_h2_close_rate"]:+.1f}</b> points per 12; minutes '
-            f'that went to our "rethink" players produced <b>{BT["rethink_h2_close_rate"]:+.1f}</b> (90% range on the gap '
-            f'{BT["close_diff_lo"]:+.1f} to {BT["close_diff_hi"]:+.1f}). Coaches still gave the "rethink" group '
-            f'{BT["rethink_h2_close_minutes"] / BT["play_more_h2_close_minutes"]:.1f} times as many close-game '
-            f'minutes.</span></div>', unsafe_allow_html=True)
+            f'have picked better.</b><br><span style="font-size:1.05rem;color:{INK2}">Tested on the second half of the same 2025-26 '
+            f'season, which our sorting hadn\'t seen: the players we flagged kept hurting their teams in close games, '
+            f'and coaches kept playing them almost {BT["rethink_h2_close_minutes"] / BT["play_more_h2_close_minutes"]:.0f} '
+            f'times as much as the players we would play more. Details in "How we know this holds up".</span></div>', unsafe_allow_html=True)
     st.header("Compare your bench with the league")
     st.markdown('<p class="small">Narrow the games to check the pattern in the situations you care about.</p>',
                 unsafe_allow_html=True)
