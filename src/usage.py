@@ -11,6 +11,10 @@ import numpy as np
 import pandas as pd
 
 HIGH_LEVERAGE = 1.5  # ~12.5% of all 2025-26 minutes
+# Item 6, chosen out of sample (src.reliability high-leverage prior check):
+# early-season high-leverage lift best predicts late-season with a 120-minute prior.
+HL_PRIOR_MINUTES = 120.0
+HL_MIN_MINUTES = 30.0  # 274 of 489 reserves; median reserve has only ~39 matched HL minutes
 
 
 def trust_table(scored, summary):
@@ -18,6 +22,15 @@ def trust_table(scored, summary):
     t = s.groupby(["team", "player"]).agg(bench_min=("minutes", "sum"), hl_min=("hl_min", "sum")).reset_index()
     t["hl_share"] = t.hl_min / t.bench_min
     out = summary.merge(t, on=["team", "player"], how="left")
+    from src.metrics import summarize
+    hl = summarize(scored.loc[scored["leverage"] >= HIGH_LEVERAGE].assign(
+        excess_points=lambda d: d["excess_adj"] if "excess_adj" in d else d["excess_points"]),
+        prior_minutes=HL_PRIOR_MINUTES, min_minutes=HL_MIN_MINUTES, min_games=5, bootstrap_repetitions=300)
+    hl = hl[["team", "player", "lift", "lower", "upper", "matched_minutes", "eligible"]].rename(columns={
+        "lift": "hl_lift", "lower": "hl_lower", "upper": "hl_upper", "matched_minutes": "hl_matched_minutes",
+        "eligible": "hl_eligible"})
+    out = out.merge(hl, on=["team", "player"], how="left")
+    out["hl_eligible"] = out["hl_eligible"].fillna(False).astype(bool)
     elig = out.eligible.astype(bool)
     cut = out.loc[elig, "hl_share"].median()
     good, trusted = out.lift > 0, out.hl_share >= cut

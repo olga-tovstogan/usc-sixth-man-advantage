@@ -92,9 +92,16 @@ def run(season, processed_root="data/processed"):
     scored["matched"] = scored["matched"].astype(str).str.lower().eq("true")
     results = [split_half_reliability(scored, how, measure)
                for how in ("alternating", "chronological") for measure in ("lift", "leverage_lift")]
+    if "excess_adj" in scored:
+        scored = scored.assign(excess_points=scored["excess_adj"])  # opponent-adjusted (item 5)
+        results += [split_half_reliability(scored, "alternating", "lift", 480.0) | {"note": "opponent-adjusted"}]
     shrinkage = prior_check(scored)
+    hl = scored.loc[scored["leverage"] >= 1.5]
+    high_leverage = {"split_half": split_half_reliability(hl, "alternating", "lift", 120.0, 20.0),
+                     "shrinkage": prior_check(hl, min_minutes_each=20.0)}
     (folder / "reliability.json").write_text(
-        json.dumps({"split_half": results, "shrinkage": shrinkage}, indent=2), encoding="utf-8")
+        json.dumps({"split_half": results, "shrinkage": shrinkage, "high_leverage": high_leverage}, indent=2),
+        encoding="utf-8")
     for row in shrinkage["priors"]:
         print(f"prior {row['prior_minutes']:>4} min: weighted MSE {row['weighted_mse']:.2f} (n={row['reserves']})")
     for row in results:
