@@ -1,7 +1,7 @@
-"""Local Streamlit entry point; development continues on olga-dashboard."""
+"""Launch the local, single-season coaching decision dashboard."""
 
-import streamlit as st
+from src.interface import render
 
-st.set_page_config(page_title="USC Sixth Man Advantage", layout="wide")
-st.title("USC Sixth Man Advantage")
-st.info("Project foundation created. Run the supplied-data pipeline before viewing analysis.")
+
+if __name__ == "__main__":
+    render()
