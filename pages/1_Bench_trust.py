@@ -42,13 +42,14 @@ TEAMS = {
     "SAC": "Sacramento Kings", "SAS": "San Antonio Spurs", "TOR": "Toronto Raptors", "UTA": "Utah Jazz",
     "WAS": "Washington Wizards",
 }
-HELP_IMPACT = ("We compare the score while the player is on the court with the same team's score in similar "
-               "moments without them (same score gap, same time left, similar opponents). +2 means the team "
-               "outscores the other side by 2 extra points for every 12 minutes (one quarter) this player is on. "
-               "Minutes that decide games count more.")
+HELP_IMPACT = ("We compare the team's score while the player is on the court with the same team's score in "
+               "similar moments without them (same score gap, same time left, similar opponents). +2 means the "
+               "team outscores the other side by 2 extra points for every 12 minutes (one quarter) this player is "
+               "on. We count minutes that decide games more.")
 HELP_TRUST = ("Some moments matter more than others: a basket with one minute left in a tied game can decide the "
               "winner, while a basket when one team leads by 30 changes nothing. We call the top one-eighth of "
-              "moments \"close-game moments\". Trust is the share of a player's minutes that happen in them.")
+              "moments \"close-game moments\". Trust is the share of a player's minutes the coach gives them in those "
+              "moments.")
 REASONS = {"Any reason": None, "To rest a starter": "rest", "Start of a quarter": "quarter_start",
            "After a timeout": "timeout", "Other team on a scoring run": "opponent_run",
            "A starter in foul trouble": "foul_trouble", "Game already decided": "garbage_time"}
@@ -124,23 +125,25 @@ def correlation_words(r):
 ex, bands, roles = load()
 
 # ---------- Shared header and team choice ----------
-st.markdown('<div class="eyebrow">USC Sports Analytics · NBA 2025-26 season</div>', unsafe_allow_html=True)
-st.title("Which substitute should the coach send in?")
+st.markdown('<div class="eyebrow">Bench report from your analytics staff · NBA 2025-26 season</div>',
+            unsafe_allow_html=True)
+st.title("Which substitute should you send in?")
 team_list = sorted(ex.team.unique())
 qp_team = st.query_params.get("team")
 @st.dialog("How to use this dashboard")
 def how_to_use():
-    st.markdown("**During the Game** is for one decision in one game: who to send in at a specific moment.\n\n"
-                "**After the Season** is for planning rotations, roster moves and next season.\n\n"
-                "The two can disagree, because one moment is not the whole season. Both use the same measure and "
-                "adjust for how strong the opponent was.")
-    st.markdown("#### The problem")
-    st.markdown("Every team has five players on the court and a bench of substitutes. When a game is close and "
-                "nearly over, the coach picks which substitutes to trust. If those picks don't match who actually "
-                "helps the team, close games are being lost on the bench.")
-    st.markdown("#### Two ideas you need")
-    st.markdown(f"**1. Does the team do better with this player?** {HELP_IMPACT}\n\n"
-                f"**2. How much does the coach trust them?** {HELP_TRUST}")
+    st.markdown("**During the Game** is for you as the coach: who to send in at a specific moment tonight.\n\n"
+                "**After the Season** is for you as the general manager: planning rotations, roster moves and next "
+                "season.\n\n"
+                "The two can disagree, because one moment is not the whole season. We use the same measure in both "
+                "and adjust for how strong the opponent was.")
+    st.markdown("#### Why we built this")
+    st.markdown("Your bench decides close games. When a game is close and nearly over, you choose which "
+                "substitutes to trust. If those choices don't match who actually helps your team, you are losing "
+                "close games on the bench. This report shows you where that is happening and what to change.")
+    st.markdown("#### Our two measures")
+    st.markdown(f"**1. Does your team do better with this player?** {HELP_IMPACT}\n\n"
+                f"**2. How much do you trust them?** {HELP_TRUST}")
 
 
 def _read_json(name):
@@ -211,11 +214,11 @@ def holds_up():
 
     st.markdown("#### 4. How sure we are")
     st.markdown(
-        "- **Patterns, not proof.** Coaches choose who plays for reasons we can't see, so a player's number can "
-        "reflect their teammates or matchups.\n"
+        "- **Patterns, not proof.** You choose who plays for reasons we can't see in the data (health, practice, "
+        "matchups), so a player's number can reflect their teammates or opponents.\n"
         f"- **Moderately stable.** A player's number in one half of the season loosely predicts the other half "
-        f"(correlation {adj.get('pearson_r', 0.33):.2f} on a 0-to-1 scale). Treat a colored dot as a reason to watch "
-        "the film, not a final verdict.\n"
+        f"(correlation {adj.get('pearson_r', 0.33):.2f} on a 0-to-1 scale). Use a colored dot as a reason to pull the "
+        "film, not as a final verdict.\n"
         "- **Likely ranges.** Each number comes with a 90% range from resampling whole games. "
         + (f"Of {len(elig):,} substitutes with enough minutes, **{clear}** have a range entirely above or below zero "
            f"({above} above, {clear - above} below); for the rest we can't rule out \"no effect\".\n" if clear is not None else "\n")
@@ -224,7 +227,7 @@ def holds_up():
         "minutes, is the one that best predicted the second half of the season from the first).")
 
     if BT:
-        st.markdown("#### 5. Did the advice work later in the season?")
+        st.markdown("#### 5. Did our advice work later in the season?")
         st.markdown(
             f"We labeled players using only games up to {BT['split_date']}, then looked at the rest of the regular "
             f"season.\n"
@@ -233,7 +236,7 @@ def holds_up():
             f"- Close-game minutes later given to first-half \"play more\" players: **{BT['play_more_h2_close_rate']:+.1f}** "
             f"points per 12. Given to \"rethink\" players: **{BT['rethink_h2_close_rate']:+.1f}**. The 90% range on "
             f"the gap is {BT['close_diff_lo']:+.1f} to {BT['close_diff_hi']:+.1f}.\n"
-            f"- Coaches still gave the \"rethink\" group {BT['rethink_h2_close_minutes']:,.0f} close-game minutes, "
+            f"- Coaches around the league still gave the \"rethink\" group {BT['rethink_h2_close_minutes']:,.0f} close-game minutes, "
             f"against {BT['play_more_h2_close_minutes']:,.0f} for \"play more\".\n"
             f"- A first-half number carried over at {BT['persistence_slope']:.0%} of its size, so the wins estimates "
             f"are discounted by that much.")
@@ -272,7 +275,7 @@ def holds_up():
         f"({1 / CHK['wins_per_point']:.0f} points of season margin ≈ 1 win), so treat them as rough sizes, not "
         "forecasts." if CHK else "")
 
-    with st.expander("Technical definitions (for analysts)"):
+    with st.expander("Technical definitions (for your analytics staff)"):
         st.markdown(
             "Data: official 2025-26 NBA play-by-play only. **Impact** = points of margin per 12 bench minutes above "
             "the same team's lineups in the same score, clock and opponent-starter situation from other games, "
@@ -298,8 +301,8 @@ tab_game, tab_season = st.tabs(["During the Game", "After the Season"])
 # ---------- Tab 1: During the Game ----------
 with tab_game:
     st.markdown('<div class="section-tag">For the coach, during a game</div>', unsafe_allow_html=True)
-    st.markdown('<p class="lede">Pick a moment in the game. We look at every game your team played this season '
-                'and tell you which bench player the team did best with in that kind of moment.</p>',
+    st.markdown('<p class="lede">Pick the moment you\'re in. We went through every game you played this season '
+                'and recommend the substitute your team did best with in that kind of moment.</p>',
                 unsafe_allow_html=True)
 
     WHEN = {"Any time": None, "1st half": ["Q1", "Q2"], "3rd quarter": ["Q3"], "Early 4th quarter": ["Q4 early"],
@@ -317,12 +320,12 @@ with tab_game:
 
     rank = pd.DataFrame()
     if not team:
-        st.markdown('<div class="answer" style="font-size:1.15rem">Choose a team at the top to get a recommendation.</div>',
+        st.markdown('<div class="answer" style="font-size:1.15rem">Choose your team at the top and we\'ll give you a recommendation.</div>',
                     unsafe_allow_html=True)
     else:
         moments = load_moments()
         if moments is None:
-            st.info("This step needs moments.parquet. Run `python -m src.export_navya` first.")
+            st.info("This recommendation needs moments.parquet. Run `python -m src.export_navya` first.")
         else:
             # Same measure as the season view: opponent-adjusted excess, stakes-weighted, through the shared summarize().
             sel = moments[moments.team == team]
@@ -336,43 +339,42 @@ with tab_game:
                                       prior_minutes=PRIOR, min_minutes=MOMENT_MIN, min_games=MOMENT_GAMES)
                 rank = rank[rank.eligible & rank.leverage_lift.notna()]
             if rank.empty:
-                st.info("Not enough games in this exact moment to compare substitutes. Try a broader choice, such as "
-                        "\"Any time\".")
+                st.info("You haven't played enough games in this exact moment for us to compare substitutes. "
+                        "Try a broader choice, such as \"Any time\".")
         if not rank.empty:
             rank = rank.sort_values("leverage_lift", ascending=False).copy()
             best = rank.iloc[0]
             used = rank.sort_values("matched_minutes", ascending=False).iloc[0]
             moment = ", ".join(x.lower() for x in [when, score, opp] if not x.startswith("Any")) or "any moment"
             if best.player == used.player:
-                rec = (f"The coach already leans most on <b>{best.player}</b> here, and the team does best with them "
-                       f"({best.leverage_lift:+.1f} points per 12 minutes). Keep it that way.")
+                rec = (f"You already lean most on <b>{best.player}</b> here, and your team does best with them "
+                       f"({best.leverage_lift:+.1f} points per 12 minutes). We recommend keeping it that way.")
             else:
-                rec = (f"Try <b>{best.player}</b> before <b>{used.player}</b>. The coach used {used.player} most here "
-                       f"({used.matched_minutes:,.0f} minutes, {used.leverage_lift:+.1f} points per 12 minutes), but the "
-                       f"team did better with {best.player} ({best.leverage_lift:+.1f}).")
+                rec = (f"We recommend <b>{best.player}</b> before <b>{used.player}</b>. You've used {used.player} "
+                       f"most here ({used.matched_minutes:,.0f} minutes, {used.leverage_lift:+.1f} points per 12 "
+                       f"minutes), but your team did better with {best.player} ({best.leverage_lift:+.1f}).")
             solid = best.leverage_lower > 0
             sure_tag, sure_col = ("Solid evidence", BLUE) if solid else ("Thin evidence", "#6f6e69")
             sure = ("The whole likely range is above zero." if solid
-                    else "The likely range crosses zero, so treat this as something to test in practice or on film, "
-                         "not a sure thing.")
+                    else "The likely range crosses zero, so test this in practice or on film before you rely on it.")
             st.markdown(f'<div class="answer"><div class="small" style="margin-bottom:.35rem">'
                         f'{TEAMS.get(team, team)} · {moment}</div>{rec}<br>'
                         f'<span class="tag" style="background:{sure_col};margin-top:.6rem">{sure_tag}</span> '
                         f'<span style="color:{INK2};font-size:1.05rem">{sure}</span></div>', unsafe_allow_html=True)
 
-            with st.expander(f"Why: how the team did with each substitute in this moment ({len(rank)} players)",
+            with st.expander(f"Why we recommend this: how your team did with each substitute in this moment ({len(rank)} players)",
                              expanded=True):
                 rank["side"] = np.where(rank.leverage_lift >= 0, "better", "worse")
                 base = alt.Chart(rank).encode(y=alt.Y("player:N", sort=rank.player.tolist(), title=None,
                                                       axis=alt.Axis(labelFontSize=13, labelLimit=220, labelColor=INK)))
                 rng = base.mark_rule(strokeWidth=3, color=GRAY).encode(
-                    x=alt.X("leverage_lower:Q", title="Team does better with them in this moment  (points per 12 minutes)  →",
+                    x=alt.X("leverage_lower:Q", title="Your team does better with them in this moment  (points per 12 minutes)  →",
                             axis=alt.Axis(format="+.0f", gridColor=GRID, tickMinStep=1)), x2="leverage_upper:Q")
                 dots = base.mark_circle(size=150, opacity=1, stroke="white", strokeWidth=1.5).encode(
                     x="leverage_lift:Q",
                     color=alt.Color("side:N", scale=alt.Scale(domain=["better", "worse"], range=[BLUE, ORANGE]), legend=None),
                     tooltip=[alt.Tooltip("player:N", title="Player"),
-                             alt.Tooltip("leverage_lift:Q", format="+.1f", title="Team does better by (pts / 12 min)"),
+                             alt.Tooltip("leverage_lift:Q", format="+.1f", title="Your team does better by (pts / 12 min)"),
                              alt.Tooltip("leverage_lower:Q", format="+.1f", title="Likely range: low"),
                              alt.Tooltip("leverage_upper:Q", format="+.1f", title="Likely range: high"),
                              alt.Tooltip("matched_minutes:Q", format=",.0f", title="Minutes in this moment"),
@@ -389,9 +391,10 @@ with tab_game:
 # ---------- Tab 2: After the Season ----------
 with tab_season:
     st.markdown('<div class="section-tag">For the general manager, after the season</div>', unsafe_allow_html=True)
-    st.header("The problem: coaches may be trusting the wrong substitutes when games are on the line")
-    st.header("Explore the league")
-    st.markdown('<p class="small">Narrow the games to see whether the pattern holds.</p>', unsafe_allow_html=True)
+    st.header("The problem: close-game minutes often go to the wrong substitutes. Here's where yours go.")
+    st.header("Compare your bench with the league")
+    st.markdown('<p class="small">Narrow the games to check the pattern in the situations you care about.</p>',
+                unsafe_allow_html=True)
     c = st.columns(4)
     comp = c[0].selectbox("Part of the season", ["Whole season", "Regular Season", "Playoffs"])
     reason = c[1].selectbox("Why the substitute came in", list(REASONS))
@@ -428,7 +431,7 @@ with tab_season:
     ax = st.columns(2)
     ax[0].markdown("**↑ Higher:** the team does better with them", help=HELP_IMPACT)
     ax[1].markdown("**→ Further right:** the coach trusts them more in close-game moments", help=HELP_TRUST)
-    st.markdown('<p class="small">The two colored corners are where a coach could act. Your chosen team is '
+    st.markdown('<p class="small">The two colored corners are where we would act. Your players are '
                 'highlighted.</p>', unsafe_allow_html=True)
     xmax = max(0.3, float(g.trust.max()) * 1.05)
     ylo, yhi = min(-2.0, float(g.impact.min()) - 0.3), max(2.0, float(g.impact.max()) + 0.3)
@@ -488,26 +491,26 @@ with tab_season:
                 unsafe_allow_html=True)
 
     # ---------- What the exploration shows ----------
-    st.header("What the map shows")
-    st.markdown(f'<div class="answer"><b>{'The problem is real.' if abs(r) < 0.35 else 'The problem is smaller in these games.'}</b> How much a coach trusts a substitute in '
-                f'tense moments has <b>{correlation_words(r)}</b> to do with whether that player helps the team '
+    st.header("What we found")
+    st.markdown(f'<div class="answer"><b>{'The problem is real.' if abs(r) < 0.35 else 'The problem is smaller in these games.'}</b> Across the league, how much coaches trust a substitute in '
+                f'tense moments has <b>{correlation_words(r)}</b> to do with whether that player helps their team '
                 f'outscore the opponent. Some helpful players sit when it matters, and some trusted players hurt.</div>',
                 unsafe_allow_html=True)
     t = st.columns(3)
-    tile(t[0], f"{len(g):,}", "substitutes studied across all 30 teams")
+    tile(t[0], f"{len(g):,}", "substitutes we studied across all 30 teams")
     tile(t[1], f"{n_more}", "help the team but rarely get the call in close games", BLUE)
     tile(t[2], f"{n_rethink}", "get the call in close games but the team does worse with them", ORANGE)
     if BT:
-        st.markdown(f'<p class="small" style="margin-top:.8rem"><b>Tested on later games:</b> labeling players with '
-                    f'games up to {BT["split_date"]} only, close-game minutes later given to "play more" players '
+        st.markdown(f'<p class="small" style="margin-top:.8rem"><b>We tested this on later games:</b> labeling players '
+                    f'with games up to {BT["split_date"]} only, close-game minutes later given to "play more" players '
                     f'went {BT["play_more_h2_close_rate"] - BT["rethink_h2_close_rate"]:.1f} points per 12 better than '
                     f'minutes given to "rethink" players. Coaches\' own trust did not predict later results.</p>',
                     unsafe_allow_html=True)
 
 
     if team and not (g.team == team).any():
-        st.info(f"No {TEAMS.get(team, team)} substitute has enough minutes in these games, so the player list "
-                "below shows the whole league. Widen the filters to bring the team back.")
+        st.info("None of your substitutes has enough minutes in these games, so the player list below shows the "
+                "whole league. Widen the filters to bring your team back.")
     if team and (g.team == team).any():
         # ---------- 6. Your team in one sentence ----------
         name = TEAMS.get(team, team)
@@ -517,19 +520,19 @@ with tab_season:
         more = mine[mine.quadrant == PLAY_MORE].sort_values("impact", ascending=False).player.tolist()
         less = mine[mine.quadrant == RETHINK].sort_values("impact").player.tolist()
         if close_total == 0:
-            lead = f"The {name} used no substitutes in close-game moments in these games."
+            lead = "You used no substitutes in close-game moments in these games."
         elif bad_share >= 0.5:
-            lead = f"The {name} give <b>most of their close-game bench minutes ({bad_share:.0%})</b> to substitutes the team does worse with."
+            lead = f"You give <b>most of your close-game bench minutes ({bad_share:.0%})</b> to substitutes your team does worse with."
         elif bad_share > 0:
-            lead = f"The {name} give <b>{bad_share:.0%} of their close-game bench minutes</b> to substitutes the team does worse with."
+            lead = f"You give <b>{bad_share:.0%} of your close-game bench minutes</b> to substitutes your team does worse with."
         else:
-            lead = f"Every close-game bench minute for the {name} goes to a substitute the team does better with."
+            lead = "Every close-game bench minute you give goes to a substitute your team does better with."
         bits = []
         if more:
-            bits.append(f'<span style="color:{BLUE}"><b>Could play more:</b></span> {", ".join(more[:3])}')
+            bits.append(f'<span style="color:{BLUE}"><b>We'd play more:</b></span> {", ".join(more[:3])}')
         if less:
-            bits.append(f'<span style="color:{ORANGE}"><b>Worth a second look:</b></span> {", ".join(less[:3])}')
-        st.header(f"Your team: the {name}")
+            bits.append(f'<span style="color:{ORANGE}"><b>We'd take a second look at:</b></span> {", ".join(less[:3])}')
+        st.header(f"Your bench: the {name}")
         st.markdown(f'<div class="verdict">{lead}<br>{"<br>".join(bits)}</div>', unsafe_allow_html=True)
 
         # Wins left on the bench: give the "rethink" players' close-game minutes to the team's "play more"
@@ -552,15 +555,15 @@ with tab_season:
             tile(wc[0], f"≈ {left:.1f}", "wins left on the bench this season")
             wc[1].markdown(
                 f'<p class="small" style="margin-top:.4rem">If {moved:,.0f} of the {donors.hl_min.sum():,.0f} close-game '
-                f'minutes that went to {", ".join(donors.player.head(3))}{" and others" if len(donors) > 3 else ""} '
+                f'minutes you gave to {", ".join(donors.player.head(3))}{" and others" if len(donors) > 3 else ""} '
                 f'had gone to {", ".join(takers.player.head(3))} instead, we estimate about <b>{left:.1f} more '
                 f'wins</b>. We never more than double a player\'s own close-game minutes, because we have no '
                 f'evidence past that. A rough size, not a forecast.</p>', unsafe_allow_html=True)
 
         # What if: move close-game minutes between two players of this team.
-        st.subheader("What if?")
-        st.markdown('<p class="small">Move close-game minutes from one substitute to another and see the expected '
-                    'change in wins, using the same number as everything else on this page.</p>',
+        st.subheader("What if you moved minutes?")
+        st.markdown('<p class="small">Move close-game minutes from one of your substitutes to another and we\'ll '
+                    'estimate the change in wins, using the same measure as the rest of this report.</p>',
                     unsafe_allow_html=True)
         by_imp = mine.sort_values("impact")
         names = by_imp.player.tolist()
@@ -589,7 +592,7 @@ with tab_season:
         pick_pool = g
 
     # ---------- 7. Dig deeper on one player ----------
-    st.header("Dig deeper on one player")
+    st.header("Look closer at one of your players" if team else "Look closer at one player")
     order = pick_pool.sort_values("impact", ascending=False)
     labels_list = order.label.tolist()
     rec_label = f"{rank.iloc[0].player} ({team})" if team and not rank.empty else None
@@ -599,15 +602,17 @@ with tab_season:
     team_name = TEAMS.get(row.team, row.team)
     better = "better" if row.impact >= 0 else "worse"
     usage = "more" if row.trust >= cut else "less"
-    advice = {PLAY_MORE: "a coach could try giving this player more close-game minutes.",
-              RETHINK: "a coach could look again at using this player when the game is close.",
-              KEEP: "the coach's trust looks well placed.",
+    ours = row.team == team
+    advice = {PLAY_MORE: "we recommend giving this player more close-game minutes.",
+              RETHINK: "we would look again at using this player when the game is close.",
+              KEEP: "your trust looks well placed." if ours else "the coach's trust looks well placed.",
               FINE: "a smaller, lower-pressure role looks right for now."}[row.quadrant]
     color = QUAD_COLORS[row.quadrant] if row.quadrant in (PLAY_MORE, RETHINK) else "#6f6e69"
     st.markdown(
         f'<div class="verdict"><span class="tag" style="background:{color}">{row.quadrant}</span><br><br>'
-        f'With <b>{row.player}</b> on the court, the {team_name} did <b>{abs(row.impact):.1f} points {better}</b> per '
-        f'12 minutes than in similar moments without them. The coach used them in close-game moments '
+        f'With <b>{row.player}</b> on the court, {"your team" if ours else "the " + team_name} did '
+        f'<b>{abs(row.impact):.1f} points {better}</b> per 12 minutes than in similar moments without them. '
+        f'{"You" if ours else "Their coach"} used them in close-game moments '
         f'<b>{row.trust:.0%}</b> of the time, {usage} than the typical substitute ({cut:.0%}). '
         f'Based on {row.minutes:,.0f} minutes over {row.games} games, {advice}</div>', unsafe_allow_html=True)
 
