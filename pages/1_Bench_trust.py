@@ -348,9 +348,6 @@ tab_game, tab_season = st.tabs(["During the Game", "After the Season"])
 # ---------- Tab 1: During the Game ----------
 with tab_game:
     st.markdown('<div class="section-tag">For the coach, during a game</div>', unsafe_allow_html=True)
-    st.markdown('<p class="lede">Pick the moment you\'re in. We went through every game you played this season '
-                'and recommend the substitute your team did best with in that kind of moment.</p>',
-                unsafe_allow_html=True)
 
     WHEN = {"Any time": None, "1st half": ["Q1", "Q2"], "3rd quarter": ["Q3"], "Early 4th quarter": ["Q4 early"],
             "Last 6 minutes": ["Q4 late"]}
@@ -442,13 +439,7 @@ with tab_game:
 with tab_season:
     st.markdown('<div class="section-tag">For the general manager, after the season</div>', unsafe_allow_html=True)
     st.header("The Bench Trust Gap: close-game minutes go to the wrong substitutes")
-    if BT:
-        st.markdown(
-            f'<div class="answer"><b>Coaches give close-game minutes to the wrong substitutes, and our measure would '
-            f'have picked better.</b></div>', unsafe_allow_html=True)
     st.header("Compare your bench with the league")
-    st.markdown('<p class="small">Narrow the games to check the pattern in the situations you care about.</p>',
-                unsafe_allow_html=True)
     c = st.columns(4)
     comp = c[0].selectbox("Part of the season", ["Whole season", "Regular Season", "Playoffs"])
     reason = c[1].selectbox("Why the substitute came in", list(REASONS))
@@ -483,8 +474,6 @@ with tab_season:
     ax = st.columns(2)
     ax[0].markdown("**↑ Higher:** the team does better with them", help=HELP_IMPACT)
     ax[1].markdown("**→ Further right:** the coach trusts them more in close-game moments", help=HELP_TRUST)
-    st.markdown('<p class="small">The two colored corners are where we would act. Your players are '
-                'highlighted.</p>', unsafe_allow_html=True)
     xmax = max(0.3, float(g.trust.max()) * 1.05)
     ylo, yhi = min(-2.0, float(g.impact.min()) - 0.3), max(2.0, float(g.impact.max()) + 0.3)
     quads = pd.DataFrame([
@@ -600,9 +589,6 @@ with tab_season:
 
         # What if: move close-game minutes between two players of this team.
         st.subheader("What if you moved minutes?")
-        st.markdown('<p class="small">Move close-game minutes from one of your substitutes to another and we\'ll '
-                    'estimate the change in wins, using the same measure as the rest of this report.</p>',
-                    unsafe_allow_html=True)
         by_imp = mine.sort_values("impact")
         names = by_imp.player.tolist()
         give_default = donors.player.iloc[0] if not donors.empty else names[0]
