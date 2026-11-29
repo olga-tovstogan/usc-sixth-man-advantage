@@ -84,6 +84,9 @@ def run_pipeline(season="2025-2026", raw_root="data/raw", processed_root="data/p
     summarize_replacement(scored, ("team", "player", "entry_reason")).to_csv(
         output / "replacement_by_reason.csv", index=False)
     summarize_replacement(scored, ("team", "player", "replaced")).to_csv(output / "replacement_pairs.csv", index=False)
+    from src.clutch import player_bands, clutch_repeatability
+    player_bands(scored).to_csv(output / "bands.csv", index=False)
+    write_json(output / "clutch_test.json", clutch_repeatability(scored))
     summary = summarize(scored.assign(excess_points=scored.excess_adj))  # opponent-adjusted
     scored.to_csv(output / "scored_segments.csv", index=False)
     summary.to_csv(output / "player_summary.csv", index=False)
