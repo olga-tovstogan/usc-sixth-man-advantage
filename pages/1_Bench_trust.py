@@ -113,15 +113,6 @@ def tile(col, num, label, color=None):
                  unsafe_allow_html=True)
 
 
-def correlation_words(r):
-    a = abs(r)
-    if a < 0.15:
-        return "almost nothing"
-    if a < 0.35:
-        return "only a little"
-    return "a fair amount"
-
-
 ex, bands, roles = load()
 
 # ---------- Shared header and team choice ----------
@@ -454,10 +445,7 @@ with tab_season:
     if BT:
         st.markdown(
             f'<div class="answer"><b>Coaches give close-game minutes to the wrong substitutes, and our measure would '
-            f'have picked better.</b><br><span style="font-size:1.05rem;color:{INK2}">Tested on the second half of the same 2025-26 '
-            f'season, which our sorting hadn\'t seen: the players we flagged kept hurting their teams in close games, '
-            f'and coaches kept playing them almost {BT["rethink_h2_close_minutes"] / BT["play_more_h2_close_minutes"]:.0f} '
-            f'times as much as the players we would play more. Details in "How we know this holds up".</span></div>', unsafe_allow_html=True)
+            f'have picked better.</b></div>', unsafe_allow_html=True)
     st.header("Compare your bench with the league")
     st.markdown('<p class="small">Narrow the games to check the pattern in the situations you care about.</p>',
                 unsafe_allow_html=True)
@@ -489,8 +477,6 @@ with tab_season:
         st.info("No substitute played at least 30 minutes across 5 games with these choices. Try widening them.")
         st.stop()
     g["label"] = g.player + " (" + g.team + ")"
-    r = g.impact.corr(g.trust) if len(g) > 2 else 0.0
-    n_more, n_rethink = int((g.quadrant == PLAY_MORE).sum()), int((g.quadrant == RETHINK).sum())
 
     # ---------- 5. The league map (with an optional team highlight) ----------
     st.subheader("The league map: each dot is one substitute")
@@ -555,18 +541,6 @@ with tab_season:
     st.markdown(f'<p class="small">Hover over any dot for details. The dashed line is the typical substitute '
                 f'({cut:.0%} of their minutes in close-game moments); the solid line means "no better, no worse".</p>',
                 unsafe_allow_html=True)
-
-    # ---------- What the exploration shows ----------
-    st.header("What the league map shows")
-    st.markdown(f'<div class="answer"><b>{'The problem is real.' if abs(r) < 0.35 else 'The problem is smaller in these games.'}</b> Across the league, how much coaches trust a substitute in '
-                f'tense moments has <b>{correlation_words(r)}</b> to do with whether that player helps their team '
-                f'outscore the opponent. Some helpful players sit when it matters, and some trusted players hurt.</div>',
-                unsafe_allow_html=True)
-    t = st.columns(3)
-    tile(t[0], f"{len(g):,}", "substitutes we studied across all 30 teams")
-    tile(t[1], f"{n_more}", "help the team but rarely get the call in close games", BLUE)
-    tile(t[2], f"{n_rethink}", "get the call in close games but the team does worse with them", ORANGE)
-
 
     if team and not (g.team == team).any():
         st.info("None of your substitutes has enough minutes in these games, so the player list below shows the "
