@@ -1,9 +1,9 @@
-"""Hero view: does each reserve's high-leverage trust match his impact?
+"""Guided story: are coaches trusting the right bench players in pressure moments?
 
-Reads only deploy/<season>/navya (built by `python -m src.export_navya`).
-Impact = leverage-weighted, opponent-adjusted context lift per 12 minutes,
-recomputed for the active filters. Trust = share of the reserve's bench
-minutes at leverage >= 1.5.
+Written for readers who know nothing about basketball. Reads only deploy/<season>/navya
+(built by `python -m src.export_navya`).
+Impact = leverage-weighted, opponent-adjusted context lift per 12 minutes, recomputed for the
+active filters. Trust = share of the reserve's bench minutes at leverage >= 1.5.
 """
 
 from pathlib import Path
@@ -15,11 +15,50 @@ import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1] / "deploy" / "2025-2026" / "navya"
 PRIOR, MIN_MIN, MIN_GAMES = 480.0, 30.0, 5
-BLUE, ORANGE, GRAY = "#257de0", "#f47230", "#b3b3b3"
-QUAD_COLORS = {"Underused": BLUE, "Overtrusted": ORANGE, "Trusted and delivering": GRAY,
-               "Low-leverage role fits": GRAY}
 
-st.set_page_config(page_title="Bench trust vs impact", layout="wide")
+# One calm palette: two highlight hues for the two quadrants that call for action, gray for the rest.
+BLUE, ORANGE, GRAY, INK, INK2, MUTED, GRID = "#2a78d6", "#eb6834", "#c3c2b7", "#0b0b0b", "#52514e", "#898781", "#e1e0d9"
+
+PLAY_MORE, RETHINK, KEEP, FINE = "Play more in close games", "Rethink close-game minutes", \
+    "Trusted and helping", "Fine in a small role"
+QUAD_COLORS = {PLAY_MORE: BLUE, RETHINK: ORANGE, KEEP: GRAY, FINE: GRAY}
+
+TEAMS = {
+    "ATL": "Atlanta Hawks", "BKN": "Brooklyn Nets", "BOS": "Boston Celtics", "CHA": "Charlotte Hornets",
+    "CHI": "Chicago Bulls", "CLE": "Cleveland Cavaliers", "DAL": "Dallas Mavericks", "DEN": "Denver Nuggets",
+    "DET": "Detroit Pistons", "GSW": "Golden State Warriors", "HOU": "Houston Rockets", "IND": "Indiana Pacers",
+    "LAC": "LA Clippers", "LAL": "Los Angeles Lakers", "MEM": "Memphis Grizzlies", "MIA": "Miami Heat",
+    "MIL": "Milwaukee Bucks", "MIN": "Minnesota Timberwolves", "NOP": "New Orleans Pelicans",
+    "NYK": "New York Knicks", "OKC": "Oklahoma City Thunder", "ORL": "Orlando Magic",
+    "PHI": "Philadelphia 76ers", "PHX": "Phoenix Suns", "POR": "Portland Trail Blazers",
+    "SAC": "Sacramento Kings", "SAS": "San Antonio Spurs", "TOR": "Toronto Raptors", "UTA": "Utah Jazz",
+    "WAS": "Washington Wizards",
+}
+REASONS = {"Any reason": None, "To rest a starter": "rest", "Start of a quarter": "quarter_start",
+           "After a timeout": "timeout", "Other team on a scoring run": "opponent_run",
+           "A starter in foul trouble": "foul_trouble", "Game already decided": "garbage_time"}
+
+st.set_page_config(page_title="Bench trust | Sixth Man Advantage", page_icon="🏀", layout="wide")
+st.markdown("""<style>
+.block-container {max-width: 1080px; padding-top: 2.4rem;}
+h1 {font-size: 2.6rem !important; letter-spacing: -0.03em; line-height: 1.1 !important;}
+h2 {font-size: 1.55rem !important; letter-spacing: -0.02em; margin-top: 1.6rem !important;}
+.eyebrow {color: #990000; font-size: .8rem; letter-spacing: .14em; font-weight: 700; text-transform: uppercase;}
+.lede {font-size: 1.2rem; color: #3a3935; line-height: 1.55; max-width: 760px;}
+.answer {font-size: 1.35rem; line-height: 1.5; background: #fff; border-left: 5px solid #990000;
+  padding: 1.1rem 1.4rem; border-radius: 6px; margin: 1.2rem 0 1.4rem;}
+.tile {background: #fff; border-radius: 10px; padding: 1.1rem 1.2rem; border: 1px solid rgba(11,11,11,.08); height: 100%;}
+.tile .num {font-size: 2.4rem; font-weight: 700; line-height: 1.1; color: #0b0b0b;}
+.tile .lbl {font-size: .98rem; color: #52514e; margin-top: .3rem; line-height: 1.4;}
+.tile .dot {display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px;}
+.idea {background: #fff; border-radius: 10px; padding: 1.1rem 1.3rem; border: 1px solid rgba(11,11,11,.08);
+  height: 100%; font-size: 1.02rem; line-height: 1.55;}
+.idea b.t {display: block; font-size: 1.1rem; margin-bottom: .35rem;}
+.verdict {font-size: 1.15rem; line-height: 1.55; background: #fff; border-radius: 10px; padding: 1.1rem 1.4rem;
+  border: 1px solid rgba(11,11,11,.08);}
+.tag {display: inline-block; padding: .15rem .6rem; border-radius: 999px; font-weight: 700; font-size: .9rem; color: #fff;}
+.small {color: #52514e; font-size: .92rem; line-height: 1.5;}
+</style>""", unsafe_allow_html=True)
 
 
 @st.cache_data
@@ -40,100 +79,232 @@ def summarize(ex):
     g = g[(g.minutes >= MIN_MIN) & (g.games >= MIN_GAMES)].copy()
     cut = g.trust.median()
     good, trusted = g.impact > 0, g.trust >= cut
-    g["quadrant"] = np.select([good & trusted, good & ~trusted, ~good & trusted],
-                              ["Trusted and delivering", "Underused", "Overtrusted"], "Low-leverage role fits")
+    g["quadrant"] = np.select([good & trusted, good & ~trusted, ~good & trusted], [KEEP, PLAY_MORE, RETHINK], FINE)
     return g, cut
 
 
+def tile(col, num, label, color=None):
+    dot = f'<span class="dot" style="background:{color}"></span>' if color else ""
+    col.markdown(f'<div class="tile"><div class="num">{num}</div><div class="lbl">{dot}{label}</div></div>',
+                 unsafe_allow_html=True)
+
+
+def correlation_words(r):
+    a = abs(r)
+    if a < 0.15:
+        return "almost nothing"
+    if a < 0.35:
+        return "only a little"
+    return "a fair amount"
+
+
 ex, shots, bands, roles = load()
-st.title("Is each reserve trusted with the minutes he earns?")
-st.caption("2025-26 play-by-play only. Impact: points of margin per 12 bench minutes above the same team's "
-           "lineups in the same score, clock and opponent-starter situation, adjusted for opponent strength and "
-           "weighted by win-probability leverage, shrunk toward 0 (480-minute prior). Trust: share of a reserve's "
-           "bench minutes in the top 12.5% highest-leverage moments. Observational, not causal.")
 
-c = st.columns(5)
-team = c[0].selectbox("Team", ["All teams"] + sorted(ex.team.unique()))
-comp = c[1].selectbox("Games", ["All games", "Regular Season", "Playoffs"])
-unit = c[2].selectbox("Unit on floor", ["Any unit", "Staggered with starters", "All-bench"])
-b2b = c[3].selectbox("Rest", ["All games", "Back-to-backs only", "Rested only"])
-reason = c[4].selectbox("Entry reason", ["Any entry"] + sorted(ex.entry_reason.unique()))
+# ---------- 1. The question ----------
+st.markdown('<div class="eyebrow">USC Sports Analytics · NBA 2025-26 season</div>', unsafe_allow_html=True)
+st.title("Are coaches trusting the right bench players when the game is on the line?")
+st.markdown('<p class="lede">Every basketball team has five players on the court and a bench of substitutes. '
+            'Coaches decide which substitutes to send in when a game is close and nearly over. We checked '
+            'every substitute in the league to see whether those choices line up with who actually helps the team.</p>',
+            unsafe_allow_html=True)
 
-primary = st.toggle("Primary reserves only (came off the bench in at least half his games)", value=True)
+# ---------- Optional filters (collapsed so the story reads first) ----------
+with st.expander("Adjust the view (optional): pick a team or a type of game"):
+    c = st.columns(3)
+    team = c[0].selectbox("Team", ["All teams"] + sorted(ex.team.unique()),
+                          format_func=lambda t: t if t == "All teams" else f"{TEAMS.get(t, t)} ({t})")
+    comp = c[1].selectbox("Part of the season", ["Whole season", "Regular Season", "Playoffs"])
+    reason = c[2].selectbox("Why the substitute came in", list(REASONS))
+    c = st.columns(3)
+    unit = c[0].selectbox("Who else was on the court", ["Anyone", "Mixed with starters", "Only substitutes"])
+    b2b = c[1].selectbox("Rest", ["All games", "Second game in two nights", "Rested games"])
+    primary = c[2].toggle("Only regular substitutes", value=True,
+                          help="Players who came off the bench in at least half of their games. "
+                               "Turn off to include starters who sometimes came off the bench.")
+
 f = ex
 if primary:
-    keep = roles[roles.bench_game_share >= 0.5][["team", "player"]]
-    f = f.merge(keep, on=["team", "player"])
+    f = f.merge(roles[roles.bench_game_share >= 0.5][["team", "player"]], on=["team", "player"])
 if team != "All teams":
     f = f[f.team == team]
-if comp != "All games":
+if comp != "Whole season":
     f = f[f.competition == comp]
-if unit == "All-bench":
+if unit == "Only substitutes":
     f = f[f.unit == "All-bench"]
-elif unit == "Staggered with starters":
+elif unit == "Mixed with starters":
     f = f[f.unit != "All-bench"]
 if b2b != "All games":
-    f = f[f.b2b == (b2b == "Back-to-backs only")]
-if reason != "Any entry":
-    f = f[f.entry_reason == reason]
+    f = f[f.b2b == (b2b == "Second game in two nights")]
+if REASONS[reason]:
+    f = f[f.entry_reason == REASONS[reason]]
 
 g, cut = summarize(f)
 if g.empty:
-    st.info("No reserve has 30 matched minutes in 5 games under these filters.")
+    st.info("No substitute played at least 30 minutes across 5 games with these choices. Try widening them.")
     st.stop()
-
-k = st.columns(4)
-k[0].metric("Reserves shown", len(g))
-k[1].metric("Underused", int((g.quadrant == "Underused").sum()))
-k[2].metric("Overtrusted", int((g.quadrant == "Overtrusted").sum()))
-k[3].metric("Trust vs impact correlation", f"{g.impact.corr(g.trust):.2f}")
-
 g["label"] = g.player + " (" + g.team + ")"
-show_labels = pd.concat([g[g.quadrant == "Underused"].nlargest(2, "impact"),
-                         g[g.quadrant == "Overtrusted"].nsmallest(3, "impact")])
-base = alt.Chart(g)
-points = base.mark_circle(size=90, opacity=0.85, stroke="white", strokeWidth=1).encode(
-    x=alt.X("trust:Q", title="Trust: share of bench minutes in high-leverage moments", axis=alt.Axis(format="%")),
-    y=alt.Y("impact:Q", title="Impact: leverage-weighted lift per 12 min"),
-    color=alt.Color("quadrant:N", scale=alt.Scale(domain=list(QUAD_COLORS), range=list(QUAD_COLORS.values())),
-                    legend=alt.Legend(orient="top", title=None)),
-    tooltip=[alt.Tooltip("label:N", title="Reserve"), alt.Tooltip("impact:Q", format="+.2f"),
-             alt.Tooltip("trust:Q", format=".1%"), alt.Tooltip("minutes:Q", format=",.0f", title="Bench min"),
-             alt.Tooltip("games:Q"), alt.Tooltip("quadrant:N")])
-rules = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color="#666666", strokeDash=[4, 4]).encode(y="y:Q") + \
-    alt.Chart(pd.DataFrame({"x": [cut]})).mark_rule(color="#666666", strokeDash=[4, 4]).encode(x="x:Q")
-labels = alt.Chart(show_labels).mark_text(align="left", dx=7, fontSize=11, color="#191919").encode(
-    x="trust:Q", y="impact:Q", text="label:N")
-st.altair_chart((rules + points + labels).properties(height=520), use_container_width=True)
-st.caption("Top-left = underused (helps, rarely trusted late and close). Bottom-right = overtrusted. "
-           "Lines: zero impact and median trust. Half-season repeatability of impact is r = 0.33; "
-           "single-season clutch splits are noise (r = 0.03), so judge reserves on this one number.")
+r = g.impact.corr(g.trust) if len(g) > 2 else 0.0
+n_more, n_rethink = int((g.quadrant == PLAY_MORE).sum()), int((g.quadrant == RETHINK).sum())
 
-st.subheader("Drill-down: shots by his lineups")
-pick = st.selectbox("Reserve", g.sort_values("impact", ascending=False).label)
+# ---------- 2. The answer ----------
+st.markdown(f'<div class="answer"><b>Short answer: not really.</b> How much a coach trusts a substitute in '
+            f'tense moments has <b>{correlation_words(r)}</b> to do with whether that player helps the team '
+            f'outscore the opponent. Some helpful players sit when it matters, and some trusted players hurt.</div>',
+            unsafe_allow_html=True)
+t = st.columns(3)
+tile(t[0], f"{len(g):,}", "substitutes studied" + ("" if team == "All teams" else f" on the {TEAMS.get(team, team)}"))
+tile(t[1], f"{n_more}", "help the team but rarely get the call in close games", BLUE)
+tile(t[2], f"{n_rethink}", "get the call in close games but the team does worse with them", ORANGE)
+
+# ---------- 3. Two ideas ----------
+st.header("Two ideas you need")
+i = st.columns(2)
+i[0].markdown('<div class="idea"><b class="t">1. Does the team do better with this player?</b>'
+              'We compare the score while the player is on the court with the same team\'s score in similar '
+              'moments without them (same score gap, same time left, similar opponents). '
+              '<b>+2</b> means the team outscores the other side by 2 extra points for every 12 minutes '
+              '(one quarter) this player is on. Minutes that decide games count more.</div>',
+              unsafe_allow_html=True)
+i[1].markdown('<div class="idea"><b class="t">2. How much does the coach trust them?</b>'
+              'Some moments matter more than others. A basket with one minute left in a tied game can decide the '
+              'winner; a basket when one team leads by 30 changes nothing. We call the top one-eighth of moments '
+              '<b>"close-game moments"</b>. Trust is the share of a player\'s minutes that happen in them.</div>',
+              unsafe_allow_html=True)
+
+# ---------- 4. The one chart ----------
+st.header("Each dot is one substitute")
+st.markdown('<p class="small">Higher = the team does better with them. Further right = the coach uses them more '
+            'when the game is close. The two colored corners are where a coach could act.</p>',
+            unsafe_allow_html=True)
+
+xmax = max(0.3, float(g.trust.max()) * 1.05)
+ylo, yhi = min(-2.0, float(g.impact.min()) - 0.3), max(2.0, float(g.impact.max()) + 0.3)
+quads = pd.DataFrame([
+    {"x": 0, "x2": cut, "y": 0, "y2": yhi, "q": PLAY_MORE, "tx": 0, "ty": yhi},
+    {"x": cut, "x2": xmax, "y": 0, "y2": yhi, "q": KEEP, "tx": xmax, "ty": yhi},
+    {"x": cut, "x2": xmax, "y": ylo, "y2": 0, "q": RETHINK, "tx": xmax, "ty": ylo},
+    {"x": 0, "x2": cut, "y": ylo, "y2": 0, "q": FINE, "tx": 0, "ty": ylo},
+])
+xs = alt.Scale(domain=[0, xmax], nice=False, clamp=True)
+ys = alt.Scale(domain=[ylo, yhi], nice=False, clamp=True)
+qscale = alt.Scale(domain=list(QUAD_COLORS), range=list(QUAD_COLORS.values()))
+shade = alt.Chart(quads).mark_rect(opacity=0.08).encode(
+    x=alt.X("x:Q", scale=xs), x2="x2", y=alt.Y("y:Q", scale=ys), y2="y2", color=alt.Color("q:N", scale=qscale, legend=None))
+corner_cfg = [(PLAY_MORE, "left", "top", 8, BLUE), (KEEP, "right", "top", 8, INK2),
+              (RETHINK, "right", "bottom", -8, ORANGE), (FINE, "left", "bottom", -8, INK2)]
+corners = [alt.Chart(quads[quads.q == q]).mark_text(fontSize=14, fontWeight="bold", align=al, baseline=bl, dy=dy,
+                                                    dx=6 if al == "left" else -6, color=col).encode(
+    x=alt.X("tx:Q", scale=xs), y=alt.Y("ty:Q", scale=ys), text="q:N") for q, al, bl, dy, col in corner_cfg]
+rules = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color=MUTED, strokeWidth=1).encode(y=alt.Y("y:Q", scale=ys)) + \
+    alt.Chart(pd.DataFrame({"x": [cut]})).mark_rule(color=MUTED, strokeDash=[4, 4]).encode(x=alt.X("x:Q", scale=xs))
+points = alt.Chart(g).mark_circle(size=80, opacity=0.9, stroke="white", strokeWidth=1.5).encode(
+    x=alt.X("trust:Q", scale=xs, title="How often the coach uses them in close-game moments  →",
+            axis=alt.Axis(format="%", grid=False, tickCount=6)),
+    y=alt.Y("impact:Q", scale=ys, title="Team does better with them  (points per 12 minutes)  →",
+            axis=alt.Axis(gridColor=GRID, format="+.0f")),
+    color=alt.Color("quadrant:N", scale=qscale,
+                    legend=None),
+    tooltip=[alt.Tooltip("label:N", title="Player"),
+             alt.Tooltip("impact:Q", format="+.1f", title="Team does better by (pts / 12 min)"),
+             alt.Tooltip("trust:Q", format=".0%", title="Minutes in close-game moments"),
+             alt.Tooltip("minutes:Q", format=",.0f", title="Minutes studied"),
+             alt.Tooltip("games:Q", title="Games"), alt.Tooltip("quadrant:N", title="What it suggests")])
+examples = pd.concat([g[g.quadrant == PLAY_MORE].nlargest(2, "impact"), g[g.quadrant == RETHINK].nsmallest(2, "impact")])
+# Nudge a label up when it would collide with the previous one (same corner, values within 0.35).
+examples["ly"] = examples.impact
+for a, b_ in [(0, 1), (2, 3)]:
+    if len(examples) > b_ and abs(examples.impact.iloc[a] - examples.impact.iloc[b_]) < 0.35:
+        examples.iloc[b_, examples.columns.get_loc("ly")] = examples.impact.iloc[a] - 0.4
+labels = alt.Chart(examples).mark_text(align="left", dx=8, fontSize=12, fontWeight="bold", color=INK).encode(
+    x=alt.X("trust:Q", scale=xs), y=alt.Y("ly:Q", scale=ys), text="label:N")
+chart = alt.layer(shade, rules, points, labels, *corners).properties(height=500).configure_view(
+    stroke=None).configure_axis(labelColor=INK2, titleColor=INK2, labelFontSize=12, titleFontSize=13,
+                                domainColor=GRAY, tickColor=GRAY).configure_legend(labelFontSize=13, labelColor=INK2)
+st.altair_chart(chart, use_container_width=True)
+st.markdown(f'<p class="small">Hover over any dot for details. The dashed line is the typical substitute '
+            f'({cut:.0%} of their minutes in close-game moments); the solid line means "no better, no worse".</p>',
+            unsafe_allow_html=True)
+
+# ---------- 5. Player lookup ----------
+st.header("Look up a player")
+order = g.sort_values("impact", ascending=False)
+default = int(np.flatnonzero(order.label.values == examples.label.iloc[0])[0]) if len(examples) else 0
+pick = st.selectbox("Choose a substitute", order.label, index=default)
 row = g[g.label == pick].iloc[0]
-hl_only = st.toggle("High-leverage moments only", value=False)
-s = shots[(shots.reserve == row.player) & (shots.team == row.team)]
-if hl_only:
-    s = s[s.leverage >= 1.5]
-b = bands[(bands.player == row.player) & (bands.team == row.team)]
-m = st.columns(4)
-m[0].metric("Impact (filtered)", f"{row.impact:+.2f}")
-if not b.empty:
-    m[1].metric("Full-season vs replaced player", f"{b.rep_lev_lift.iloc[0]:+.2f}",
-                help=f"90% band {b.rep_lower.iloc[0]:+.2f} to {b.rep_upper.iloc[0]:+.2f}; repeats poorly, context only")
-m[2].metric("Team shots with him on", f"{len(s):,}")
-m[3].metric("FG%", f"{s.made.mean():.1%}" if len(s) else "n/a")
-court = alt.Chart(s).mark_circle(size=28, opacity=0.6).encode(
-    x=alt.X("y_ft:Q", scale=alt.Scale(domain=[0, 50]), title=None, axis=None),
-    y=alt.Y("x_ft:Q", scale=alt.Scale(domain=[0, 47]), title=None, axis=None),
-    color=alt.Color("made:N", scale=alt.Scale(domain=[True, False], range=[BLUE, ORANGE]),
-                    legend=alt.Legend(orient="top", title=None, labelExpr="datum.value ? 'Made' : 'Missed'")),
-    tooltip=["area_detail", "type", alt.Tooltip("leverage:Q", format=".2f")])
-rim = alt.Chart(pd.DataFrame({"x": [25], "y": [5.25]})).mark_point(shape="circle", size=300, color="#191919",
-                                                                    filled=False).encode(x="x:Q", y="y:Q")
-st.altair_chart((court + rim).properties(height=440, width=470), use_container_width=False)
-zones = s.groupby("area_detail").made.agg(["size", "mean"]).rename(columns={"size": "shots", "mean": "FG%"})
-st.dataframe(zones.sort_values("shots", ascending=False).style.format({"FG%": "{:.1%}"}))
-with st.expander("Table view"):
-    st.dataframe(g.drop(columns=["lm", "le", "label"]).sort_values("impact", ascending=False), hide_index=True)
+team_name = TEAMS.get(row.team, row.team)
+better = "better" if row.impact >= 0 else "worse"
+usage = "more" if row.trust >= cut else "less"
+advice = {PLAY_MORE: "a coach could try giving this player more close-game minutes.",
+          RETHINK: "a coach could look again at using this player when the game is close.",
+          KEEP: "the coach's trust looks well placed.",
+          FINE: "a smaller, lower-pressure role looks right for now."}[row.quadrant]
+color = QUAD_COLORS[row.quadrant] if row.quadrant in (PLAY_MORE, RETHINK) else "#6f6e69"
+st.markdown(
+    f'<div class="verdict"><span class="tag" style="background:{color}">{row.quadrant}</span><br><br>'
+    f'With <b>{row.player}</b> on the court, the {team_name} did <b>{abs(row.impact):.1f} points {better}</b> per '
+    f'12 minutes than in similar moments without them. The coach used them in close-game moments '
+    f'<b>{row.trust:.0%}</b> of the time, {usage} than the typical substitute ({cut:.0%}). '
+    f'Based on {row.minutes:,.0f} minutes over {row.games} games, {advice}</div>', unsafe_allow_html=True)
+
+tab_shots, tab_more = st.tabs(["Where the team shoots with them on", "More detail"])
+with tab_shots:
+    hl_only = st.toggle("Only close-game moments", value=False)
+    s = shots[(shots.reserve == row.player) & (shots.team == row.team)]
+    if hl_only:
+        s = s[s.leverage >= 1.5]
+    if s.empty:
+        st.info("No shots recorded for this choice.")
+    else:
+        m = st.columns(2)
+        tile(m[0], f"{len(s):,}", "team shots while this player was on the court")
+        tile(m[1], f"{s.made.mean():.0%}", "of those shots went in")
+        court = alt.Chart(s).mark_circle(size=26, opacity=0.55).encode(
+            x=alt.X("y_ft:Q", scale=alt.Scale(domain=[0, 50]), axis=None),
+            y=alt.Y("x_ft:Q", scale=alt.Scale(domain=[0, 47]), axis=None),
+            color=alt.Color("made:N", scale=alt.Scale(domain=[True, False], range=[BLUE, ORANGE]),
+                            legend=alt.Legend(orient="top", title=None,
+                                              labelExpr="datum.value ? 'Made' : 'Missed'")),
+            tooltip=[alt.Tooltip("area_detail:N", title="Area"), alt.Tooltip("type:N", title="Shot")])
+        rim = alt.Chart(pd.DataFrame({"x": [25], "y": [5.25]})).mark_point(
+            size=300, color=INK, filled=False).encode(x="x:Q", y="y:Q")
+        st.altair_chart((court + rim).properties(height=420, width=450).configure_view(stroke=None),
+                        use_container_width=False)
+        st.caption("Looking down at half the court; the black ring is the basket.")
+with tab_more:
+    b = bands[(bands.player == row.player) & (bands.team == row.team)]
+    if not b.empty:
+        br = b.iloc[0]
+        st.markdown(f"**Compared with the player they usually replaced:** {br.rep_lev_lift:+.1f} points per 12 "
+                    f"minutes (likely range {br.rep_lower:+.1f} to {br.rep_upper:+.1f}). This repeats poorly from "
+                    f"one half of the season to the other, so treat it as background only.")
+    st.markdown(f"**Minutes in close-game moments:** {row.hl_min:,.0f} of {row.minutes:,.0f}.")
+
+# ---------- 6. Method and caveats ----------
+st.header("How sure are we?")
+st.markdown(
+    "- **This shows patterns, not proof.** Coaches choose who plays for reasons we can't see, so a player's number "
+    "can reflect their teammates or matchups.\n"
+    "- **The number is moderately stable.** A player's score in one half of the season loosely predicts the other "
+    "half (correlation 0.33 on a 0-to-1 scale). Treat a colored dot as a reason to watch the film, not a final "
+    "verdict.\n"
+    "- **\"Clutch\" splits are mostly noise.** How a player did *only* in close-game moments barely repeats "
+    "(0.03), which is why we use one season-long number, weighted toward the moments that matter.\n"
+    "- **Small samples are pulled toward zero.** A player with few minutes needs a lot of evidence before their "
+    "number moves far from \"no better, no worse\".")
+with st.expander("Technical definitions (for analysts)"):
+    st.markdown(
+        "Data: official 2025-26 NBA play-by-play only. **Impact** = points of margin per 12 bench minutes above "
+        "the same team's lineups in the same score, clock and opponent-starter situation from other games, "
+        "adjusted for opponent strength, each minute weighted by win-probability leverage, and shrunk toward 0 "
+        "with a 480-minute prior. **Trust** = share of a reserve's bench minutes in the top 12.5% "
+        "highest-leverage moments (leverage ≥ 1.5). Minimum 30 matched minutes in 5 games. Quadrant split: "
+        "impact 0 and the median trust share.")
+with st.expander("See every player in a table"):
+    tbl = g.sort_values("impact", ascending=False)[["player", "team", "quadrant", "impact", "trust", "minutes", "games"]]
+    st.dataframe(tbl.rename(columns={"player": "Player", "team": "Team", "quadrant": "What it suggests",
+                                     "impact": "Team does better by (pts/12 min)",
+                                     "trust": "Share of minutes in close-game moments", "minutes": "Minutes",
+                                     "games": "Games"}).style.format(
+        {"Team does better by (pts/12 min)": "{:+.1f}", "Share of minutes in close-game moments": "{:.0%}",
+         "Minutes": "{:,.0f}"}), hide_index=True, use_container_width=True)
+st.page_link("app.py", label="Open the coach's detailed tool (more options, one team at a time)", icon="🔎")
