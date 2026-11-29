@@ -452,8 +452,8 @@ with tab_season:
             f'<div class="answer"><b>Coaches give close-game minutes to the wrong substitutes, and our measure would '
             f'have picked better.</b><br><span style="font-size:1.05rem;color:{INK2}">We labeled every substitute '
             f'using only games up to {BT["split_date"]}. For the rest of the season, close-game minutes that went to '
-            f'our "play more" players gained <b>{BT["play_more_h2_close_rate"]:+.1f}</b> points per 12; minutes that '
-            f'went to our "rethink" players lost <b>{BT["rethink_h2_close_rate"]:+.1f}</b> (90% range on the gap '
+            f'our "play more" players produced <b>{BT["play_more_h2_close_rate"]:+.1f}</b> points per 12; minutes '
+            f'that went to our "rethink" players produced <b>{BT["rethink_h2_close_rate"]:+.1f}</b> (90% range on the gap '
             f'{BT["close_diff_lo"]:+.1f} to {BT["close_diff_hi"]:+.1f}). Coaches still gave the "rethink" group '
             f'{BT["rethink_h2_close_minutes"] / BT["play_more_h2_close_minutes"]:.1f} times as many close-game '
             f'minutes.</span></div>', unsafe_allow_html=True)
