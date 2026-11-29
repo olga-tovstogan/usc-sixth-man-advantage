@@ -4,8 +4,8 @@ exposures.csv.gz: matched bench exposures summed per
   team x player x game x unit x competition x back-to-back x entry reason x high-leverage flag
 so the page can recompute the leverage-weighted lift under any filter without
 the 130 MB scored table.
-moments.parquet: matched bench segments with situation bands and opponent-adjusted
-excess, for the per-moment ranking. No raw play-by-play rows are exported.
+moments.parquet: matched bench exposure summed per team x player x game x situation band,
+for the per-moment ranking. No raw play-by-play rows are exported.
 """
 
 import json
@@ -53,13 +53,21 @@ def export(season="2025-2026", processed_root="data/processed", deploy_root="dep
     shots = pd.read_parquet(src / "bench_shots.parquet")
     shots[["team", "reserve", "x_ft", "y_ft", "made", "type", "area_detail", "leverage"]].dropna() \
         .astype({"x_ft": "float32", "y_ft": "float32", "leverage": "float32"}).to_parquet(dst / "shots.parquet")
-    # Per-moment inputs for the "Tonight's call" ranking: matched bench segments with their situation
-    # bands and the opponent-adjusted excess, so the page can call src.metrics.summarize directly.
-    mom = pd.read_csv(src / "scored_segments.csv", dtype={"game_id": str, "segment_id": str},
-                      usecols=["team", "player", "game_id", "segment_id", "minutes", "matched", "excess_adj",
+    # Per-moment inputs for the "During the Game" ranking, aggregated to team x player x game x situation
+    # (no segment rows). leverage is the minutes-weighted mean and excess_adj is scaled so that
+    # leverage * excess_adj equals the summed leverage-weighted excess, which keeps the stakes-weighted
+    # lift and its game-bootstrap range from src.metrics.summarize exact.
+    mom = pd.read_csv(src / "scored_segments.csv", dtype={"game_id": str},
+                      usecols=["team", "player", "game_id", "minutes", "matched", "excess_adj",
                                "baseline_games", "leverage", "phase", "margin_band", "opponent_starter_band"])
     mom = mom[mom.matched & (mom.minutes > 0)]
-    mom.astype({"minutes": "float32", "excess_adj": "float32", "leverage": "float32"}) \
+    mom = mom.assign(lm=mom.leverage * mom.minutes, lex=mom.leverage * mom.excess_adj)
+    keys = ["team", "player", "game_id", "phase", "margin_band", "opponent_starter_band"]
+    mom = mom.groupby(keys).agg(minutes=("minutes", "sum"), lm=("lm", "sum"), lex=("lex", "sum"),
+                                baseline_games=("baseline_games", "min")).reset_index()
+    mom["leverage"] = mom.lm / mom.minutes
+    mom["excess_adj"] = mom.lex / mom.leverage
+    mom[keys + ["minutes", "leverage", "excess_adj", "baseline_games"]].round(5) \
         .to_parquet(dst / "moments.parquet", index=False)
     print(f"Exported {len(g):,} exposure rows to {dst}")
 

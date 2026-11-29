@@ -165,7 +165,8 @@ with tab_game:
                     sel = sel[sel[col].isin(choice)]
             if not sel.empty:
                 rank = metric_summary(sel.assign(excess_points=sel.excess_adj.astype(float),
-                                                 minutes=sel.minutes.astype(float)),
+                                                 minutes=sel.minutes.astype(float), matched=True,
+                                                 segment_id=sel.index.astype(str)),
                                       prior_minutes=PRIOR, min_minutes=MOMENT_MIN, min_games=MOMENT_GAMES)
                 rank = rank[rank.eligible & rank.leverage_lift.notna()]
             if rank.empty:
