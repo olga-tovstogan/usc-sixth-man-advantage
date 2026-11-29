@@ -151,6 +151,23 @@ def _read_json(name):
         return {}
 
 
+CHK = _read_json("checks.json")
+BT, LOAD = CHK.get("backtest", {}), CHK.get("minutes_load", {})
+
+
+def wins_from(minutes, gain_per_12):
+    """Expected wins from shifting close-game minutes, on the headline metric.
+
+    points = minutes x (impact gap per 12) / 12; a close-game point is worth its leverage times an average
+    point; season wins per point of differential is fitted on the 30 teams; the backtest's persistence slope
+    (how much of a first-half number carried into the second half) discounts the estimate.
+    """
+    if not CHK:
+        return float("nan")
+    keep = min(1.0, max(0.0, BT.get("persistence_slope", 1.0)))
+    return minutes * gain_per_12 / 12 * CHK["close_leverage"] * CHK["wins_per_point"] * keep
+
+
 @st.dialog("How we know this holds up", width="large")
 def holds_up():
     v, vx, rel = _read_json("validation.json"), _read_json("validation_extra.json"), _read_json("reliability.json")
@@ -207,7 +224,31 @@ def holds_up():
         f"low-minute numbers are shrunk toward zero (the amount of shrinking, {rel.get('shrinkage', {}).get('best_prior_minutes', 480)} "
         "minutes, is the one that best predicted the second half of the season from the first).")
 
-    st.markdown("#### 5. What we tested and dropped")
+    if BT:
+        st.markdown("#### 5. Did the advice work later in the season?")
+        st.markdown(
+            f"We labeled players using only games up to {BT['split_date']}, then looked at the rest of the regular "
+            f"season.\n"
+            f"- Our number from the first half predicts second-half results (correlation {BT['metric_vs_h2']:.2f}). "
+            f"The coaches' own first-half trust does not ({BT['coach_trust_vs_h2']:.2f}).\n"
+            f"- Close-game minutes later given to first-half \"play more\" players: **{BT['play_more_h2_close_rate']:+.1f}** "
+            f"points per 12. Given to \"rethink\" players: **{BT['rethink_h2_close_rate']:+.1f}**. The 90% range on "
+            f"the gap is {BT['close_diff_lo']:+.1f} to {BT['close_diff_hi']:+.1f}.\n"
+            f"- Coaches still gave the \"rethink\" group {BT['rethink_h2_close_minutes']:,.0f} close-game minutes, "
+            f"against {BT['play_more_h2_close_minutes']:,.0f} for \"play more\".\n"
+            f"- A first-half number carried over at {BT['persistence_slope']:.0%} of its size, so the wins estimates "
+            f"are discounted by that much.")
+    if LOAD.get("play_more"):
+        pm, al = LOAD["play_more"], LOAD["all"]
+        st.markdown("#### 6. Do \"play more\" players hold up with more minutes?")
+        st.markdown(
+            f"In games where they played more than usual, \"play more\" players were still positive "
+            f"({pm['heavy_rate']:+.1f} per 12), and they held up no worse than substitutes in general (each group "
+            f"did {pm['heavy_rate'] - pm['light_rate']:+.1f} and {al['heavy_rate'] - al['light_rate']:+.1f} better "
+            f"in heavier games). Coaches play people more when things go well, so this can't tell us how anyone "
+            f"would do with far more minutes than they have had. The what-if slider warns past that point.")
+
+    st.markdown("#### 7. What we tested and dropped")
     st.markdown(
         f"These ideas sound useful but **do not repeat** from one half of the season to the other, so they are shown "
         f"as context only, never as the headline:\n"
@@ -218,13 +259,16 @@ def holds_up():
         f"{roles_t.get('entry_split', {}).get('reserves', '?')} substitutes.\n"
         f"- **Fit with a specific starter**: {roles_t.get('lineup_fit', {}).get('fit_half_r', 0):.2f} across "
         f"{roles_t.get('lineup_fit', {}).get('pairs', 0):,} pairs.\n"
-        "- **Compared with the player they replaced**: also repeats poorly, so it sits in \"More detail\" only.")
+        "- **Compared with the player they replaced**: also repeats poorly, so it is not shown.")
 
-    st.markdown("#### 6. Limits")
+    st.markdown("#### 8. Limits")
     st.markdown(
         "- One season only, so some players have few minutes.\n"
         "- Why a substitute came in (rest, timeout, foul trouble) is inferred from the play-by-play, not recorded.\n"
-        "- No player-tracking or video data: we see who was on the court and the score, not how they played.")
+        "- No player-tracking or video data: we see who was on the court and the score, not how they played.\n"
+        "- Wins estimates turn points into wins with one league-wide rate fitted on this season's 30 teams "
+        f"({1 / CHK['wins_per_point']:.0f} points of season margin ≈ 1 win), so treat them as rough sizes, not "
+        "forecasts." if CHK else "")
 
     with st.expander("Technical definitions (for analysts)"):
         st.markdown(
@@ -251,6 +295,7 @@ tab_game, tab_season = st.tabs(["During the Game", "After the Season"])
 
 # ---------- Tab 1: During the Game ----------
 with tab_game:
+    st.markdown('<div class="section-tag">For the coach, during a game</div>', unsafe_allow_html=True)
     st.markdown('<p class="lede">Pick a moment in the game. We look at every game your team played this season '
                 'and tell you which bench player the team did best with in that kind of moment.</p>',
                 unsafe_allow_html=True)
@@ -341,6 +386,7 @@ with tab_game:
 
 # ---------- Tab 2: After the Season ----------
 with tab_season:
+    st.markdown('<div class="section-tag">For the general manager, after the season</div>', unsafe_allow_html=True)
     st.header("The problem: coaches may be trusting the wrong substitutes when games are on the line")
     st.header("Explore the league")
     st.markdown('<p class="small">Narrow the games to see whether the pattern holds.</p>', unsafe_allow_html=True)
@@ -449,6 +495,12 @@ with tab_season:
     tile(t[0], f"{len(g):,}", "substitutes studied across all 30 teams")
     tile(t[1], f"{n_more}", "help the team but rarely get the call in close games", BLUE)
     tile(t[2], f"{n_rethink}", "get the call in close games but the team does worse with them", ORANGE)
+    if BT:
+        st.markdown(f'<p class="small" style="margin-top:.8rem"><b>Tested on later games:</b> labeling players with '
+                    f'games up to {BT["split_date"]} only, close-game minutes later given to "play more" players '
+                    f'went {BT["play_more_h2_close_rate"] - BT["rethink_h2_close_rate"]:.1f} points per 12 better than '
+                    f'minutes given to "rethink" players. Coaches\' own trust did not predict later results.</p>',
+                    unsafe_allow_html=True)
 
 
     if team and not (g.team == team).any():
@@ -478,6 +530,58 @@ with tab_season:
         st.header(f"Your team: the {name}")
         st.markdown(f'<div class="verdict">{lead}<br>{"<br>".join(bits)}</div>', unsafe_allow_html=True)
 
+        # Wins left on the bench: give the "rethink" players' close-game minutes to the team's "play more"
+        # players (or, if it has none, to its "trusted and helping" players), on the same metric.
+        donors = mine[mine.quadrant == RETHINK].sort_values("impact")
+        takers = mine[mine.quadrant == PLAY_MORE].sort_values("impact", ascending=False)
+        if takers.empty:
+            takers = mine[mine.quadrant == KEEP].sort_values("impact", ascending=False)
+        if not donors.empty and not takers.empty and CHK:
+            take_imp = float((takers.impact * takers.minutes).sum() / takers.minutes.sum())
+            # Cap: receivers can at most double their own close-game minutes (the range the minutes check covers).
+            room, moved, left = float(takers.hl_min.sum()), 0.0, 0.0
+            for r in donors.itertuples():
+                step = min(r.hl_min, room - moved)
+                if step <= 0:
+                    break
+                moved += step
+                left += wins_from(step, take_imp - r.impact)
+            wc = st.columns([1, 2])
+            tile(wc[0], f"≈ {left:.1f}", "wins left on the bench this season")
+            wc[1].markdown(
+                f'<p class="small" style="margin-top:.4rem">If {moved:,.0f} of the {donors.hl_min.sum():,.0f} close-game '
+                f'minutes that went to {", ".join(donors.player.head(3))}{" and others" if len(donors) > 3 else ""} '
+                f'had gone to {", ".join(takers.player.head(3))} instead, we estimate about <b>{left:.1f} more '
+                f'wins</b>. We never more than double a player\'s own close-game minutes, because we have no '
+                f'evidence past that. A rough size, not a forecast.</p>', unsafe_allow_html=True)
+
+        # What if: move close-game minutes between two players of this team.
+        st.subheader("What if?")
+        st.markdown('<p class="small">Move close-game minutes from one substitute to another and see the expected '
+                    'change in wins, using the same number as everything else on this page.</p>',
+                    unsafe_allow_html=True)
+        by_imp = mine.sort_values("impact")
+        names = by_imp.player.tolist()
+        give_default = donors.player.iloc[0] if not donors.empty else names[0]
+        take_default = takers.player.iloc[0] if not takers.empty else names[-1]
+        wcols = st.columns(2)
+        giver = wcols[0].selectbox("Take close-game minutes from", names, index=names.index(give_default))
+        taker = wcols[1].selectbox("Give them to", names, index=names.index(take_default))
+        gr, tr = by_imp.set_index("player").loc[giver], by_imp.set_index("player").loc[taker]
+        if giver == taker or gr.hl_min < 1:
+            st.info("Pick two different players, and a first player who had close-game minutes to give.")
+        else:
+            mv = st.slider("Close-game minutes to move (season total)", 0, int(gr.hl_min), int(gr.hl_min // 2))
+            dw = wins_from(mv, tr.impact - gr.impact)
+            sign = "more" if dw >= 0 else "fewer"
+            st.markdown(f'<div class="verdict">Moving <b>{mv}</b> close-game minutes from <b>{giver}</b> '
+                        f'({gr.impact:+.1f} per 12) to <b>{taker}</b> ({tr.impact:+.1f} per 12): about '
+                        f'<b>{abs(dw):.1f} {sign} wins</b> over a season.</div>', unsafe_allow_html=True)
+            if tr.hl_min < 1 or mv > tr.hl_min:
+                st.warning(f"This more than doubles {taker}'s close-game minutes ({tr.hl_min:,.0f} this season). "
+                           "We have no evidence on how players hold up past what they've actually played, so treat "
+                           "this as optimistic.")
+
         pick_pool = g[g.team == team]
     else:
         pick_pool = g
@@ -504,39 +608,6 @@ with tab_season:
         f'12 minutes than in similar moments without them. The coach used them in close-game moments '
         f'<b>{row.trust:.0%}</b> of the time, {usage} than the typical substitute ({cut:.0%}). '
         f'Based on {row.minutes:,.0f} minutes over {row.games} games, {advice}</div>', unsafe_allow_html=True)
-
-    tab_shots, tab_more = st.tabs(["Where the team shoots with them on", "More detail"])
-    with tab_shots:
-        hl_only = st.toggle("Only close-game moments", value=False)
-        s = shots[(shots.reserve == row.player) & (shots.team == row.team)]
-        if hl_only:
-            s = s[s.leverage >= 1.5]
-        if s.empty:
-            st.info("No shots recorded for this choice.")
-        else:
-            m = st.columns(2)
-            tile(m[0], f"{len(s):,}", "team shots while this player was on the court")
-            tile(m[1], f"{s.made.mean():.0%}", "of those shots went in")
-            court = alt.Chart(s).mark_circle(size=26, opacity=0.55).encode(
-                x=alt.X("y_ft:Q", scale=alt.Scale(domain=[0, 50]), axis=None),
-                y=alt.Y("x_ft:Q", scale=alt.Scale(domain=[0, 47]), axis=None),
-                color=alt.Color("made:N", scale=alt.Scale(domain=[True, False], range=[BLUE, ORANGE]),
-                                legend=alt.Legend(orient="top", title=None,
-                                                  labelExpr="datum.value ? 'Made' : 'Missed'")),
-                tooltip=[alt.Tooltip("area_detail:N", title="Area"), alt.Tooltip("type:N", title="Shot")])
-            rim = alt.Chart(pd.DataFrame({"x": [25], "y": [5.25]})).mark_point(
-                size=300, color=INK, filled=False).encode(x="x:Q", y="y:Q")
-            st.altair_chart((court + rim).properties(height=420, width=450).configure_view(stroke=None),
-                            width="content")
-            st.caption("Looking down at half the court; the black ring is the basket.")
-    with tab_more:
-        b = bands[(bands.player == row.player) & (bands.team == row.team)]
-        if not b.empty:
-            br = b.iloc[0]
-            st.markdown(f"**Compared with the player they usually replaced:** {br.rep_lev_lift:+.1f} points per 12 "
-                        f"minutes (likely range {br.rep_lower:+.1f} to {br.rep_upper:+.1f}). This repeats poorly from "
-                        f"one half of the season to the other, so treat it as background only.")
-        st.markdown(f"**Minutes in close-game moments:** {row.hl_min:,.0f} of {row.minutes:,.0f}.")
 
     with st.expander("See every player in a table"):
         tbl = g.sort_values("impact", ascending=False)[["player", "team", "quadrant", "impact", "trust", "minutes", "games"]]

@@ -1,0 +1,42 @@
+{
+  "minutes_load": {
+    "play_more": {
+      "players": 69,
+      "heavy_rate": 1.916851932502718,
+      "light_rate": -0.22223630726528354,
+      "diff_lo": 1.2379088953615924,
+      "diff_hi": 2.992454995559821,
+      "heavy_minutes": 14109.949999999999,
+      "light_minutes": 5990.700000000001
+    },
+    "all": {
+      "players": 385,
+      "heavy_rate": 0.2082535578496528,
+      "light_rate": -1.934002703969293,
+      "diff_lo": 1.8257399026995946,
+      "diff_hi": 2.4146582177377445,
+      "heavy_minutes": 121594.65,
+      "light_minutes": 59012.8
+    }
+  },
+  "backtest": {
+    "split_date": "2026-01-17",
+    "players": 245,
+    "metric_vs_h2": 0.3697601588226367,
+    "coach_trust_vs_h2": -0.047872612945637466,
+    "persistence_slope": 0.9212331445688192,
+    "play_more_players": 45,
+    "play_more_h2_close_minutes": 986.2833333333333,
+    "play_more_h2_close_rate": 1.1166692115394503,
+    "play_more_h2_mean_impact": -0.13285329227164383,
+    "rethink_players": 76,
+    "rethink_h2_close_minutes": 2711.75,
+    "rethink_h2_close_rate": -1.8661001505976904,
+    "rethink_h2_mean_impact": -0.43117238434446215,
+    "close_diff_lo": 1.5011317471765784,
+    "close_diff_hi": 4.609314061350491
+  },
+  "wins_per_point": 0.026578110413562697,
+  "wins_fit_r": 0.9725673616493304,
+  "close_leverage": 2.009955228585519
+}
