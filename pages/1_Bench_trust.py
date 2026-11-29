@@ -91,9 +91,8 @@ def load():
 @st.cache_data
 def load_extras():
     style = pd.read_csv(ROOT / "style.csv") if (ROOT / "style.csv").exists() else pd.DataFrame()
-    pairs = pd.read_csv(ROOT / "pairs.csv.gz") if (ROOT / "pairs.csv.gz").exists() else pd.DataFrame()
     trust_t = pd.read_csv(ROOT / "trust.csv") if (ROOT / "trust.csv").exists() else pd.DataFrame()
-    return style, pairs, trust_t
+    return style, None, trust_t
 
 
 @st.cache_data
@@ -423,7 +422,7 @@ with tab_game:
                         f'<span class="tag" style="background:{sure_col};margin-top:.6rem">{sure_tag}</span> '
                         f'<span style="color:{INK2};font-size:1.05rem">{sure}</span></div>', unsafe_allow_html=True)
 
-            style, pairs, _ = load_extras()
+            style, _, _ = load_extras()
             srow = style[(style.team == team) & (style.player == best.player)]
             if not srow.empty:
                 sr = srow.iloc[0]
@@ -442,17 +441,6 @@ with tab_game:
                 st.markdown(f'<p style="font-size:1.05rem"><b>Why {best.player}:</b> {why} '
                             f'<span class="small">(all of their bench minutes this season)</span></p>',
                             unsafe_allow_html=True)
-            pr = pairs[(pairs.team == team) & (pairs.player == best.player)] if not pairs.empty else pairs
-            if not pr.empty:
-                pr = pr.assign(lift=12 * pr.lex / (pr.lm + PRIOR)).sort_values("lift", ascending=False).head(3)
-                starters = set(roles[(roles.team == team) & (roles.bench_game_share < 0.5)].player)
-                mates = ", ".join(f"{x.mate}{' (starter)' if x.mate in starters else ''} "
-                                  f"({x.lift:+.1f}, {x.minutes:,.0f} min together)" for x in pr.itertuples())
-                st.markdown(f'<p style="font-size:1.05rem"><b>Who to pair them with:</b> {mates}. '
-                            f'<span class="tag" style="background:#6f6e69">Thin evidence</span> '
-                            f'<span class="small">How a substitute does next to one specific teammate barely repeats '
-                            f'from one half of the season to the other, so treat this as a starting point for film, '
-                            f'not a rule.</span></p>', unsafe_allow_html=True)
 
             with st.expander(f"Why we recommend this: how your team did with each substitute in this moment ({len(rank)} players)",
                              expanded=True):
