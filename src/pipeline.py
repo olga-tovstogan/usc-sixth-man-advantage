@@ -87,6 +87,12 @@ def run_pipeline(season="2025-2026", raw_root="data/raw", processed_root="data/p
     from src.clutch import player_bands, clutch_repeatability
     player_bands(scored).to_csv(output / "bands.csv", index=False)
     write_json(output / "clutch_test.json", clutch_repeatability(scored))
+    from src.roles import entry_split, lineup_fit
+    split, split_test = entry_split(scored)
+    split.to_csv(output / "entry_split.csv", index=False)
+    fit, fit_test = lineup_fit(scored, segments)
+    fit.to_csv(output / "lineup_fit.csv", index=False)
+    write_json(output / "role_tests.json", {"entry_split": split_test, "lineup_fit": fit_test})
     from src.validate_extra import run_checks
     write_json(output / "validation_extra.json", run_checks(accepted, segments, subs, pd.read_csv(grid_path)))
     summary = summarize(scored.assign(excess_points=scored.excess_adj))  # opponent-adjusted
