@@ -414,17 +414,12 @@ with tab_game:
     OPP = {"Any opponent lineup": None, "Their starters (3+ on court)": ["3–5 starters"],
            "Their bench (0–2 starters)": ["0–2 starters"]}
     with st.container(border=True):
-        m = st.columns([1.2, 1.2, 1.1, 1.1])
+        m = st.columns([1.2, 1.2, 1.1])
         minutes_left = m[0].slider("Minutes left in the game", 0.5, 48.0, 6.0, 0.5,
                                    help="Regulation clock. Overtime: use the minutes left in overtime.")
         margin = m[1].slider("Score (your team minus theirs)", -20, 20, -4, 1,
                              help="Negative = you are behind.")
-        MATCH = {"This exact score and time": None, "We're ahead (any margin, any time)": "ahead",
-                 "We're behind (any margin, any time)": "behind", "Any score, any time": "any"}
-        match = m[2].selectbox("Compare substitutes in", list(MATCH), index=0,
-                               help="Being ahead or behind is one of the few splits that repeats across the "
-                                    "season (r 0.27), so you can compare on that alone.")
-        opp = m[3].selectbox("Their lineup on the floor", list(OPP), index=0,
+        opp = m[2].selectbox("Their lineup on the floor", list(OPP), index=0,
                              help="Starters are usually a team's best players.")
 
     phase, band = moment_bands(minutes_left, margin)
@@ -456,20 +451,11 @@ with tab_game:
         else:
             # Exact moment first; if this team has too few minutes there, widen one step at a time and say so.
             vs_opp = "" if not OPP[opp] else f", vs {opp.split(' (')[0].lower()}"
-            if MATCH[match] is None:
-                tries = [([("phase", phase), ("margin_band", [band]), ("opponent_starter_band", OPP[opp])],
-                          f"{phase_label}, {band.lower()}{vs_opp}"),
-                         ([("phase", phase), ("margin_band", [band])], f"{phase_label}, {band.lower()}, any opponent lineup"),
-                         ([("margin_band", [band])], f"{band.lower()}, any time"),
-                         ([], "all bench minutes")]
-            elif MATCH[match] == "any":
-                tries = [([("opponent_starter_band", OPP[opp])], f"any score, any time{vs_opp}"),
-                         ([], "all bench minutes")]
-            else:
-                tries = [([("lead", [MATCH[match]]), ("opponent_starter_band", OPP[opp])],
-                          f"when {MATCH[match]}, any time{vs_opp}"),
-                         ([("lead", [MATCH[match]])], f"when {MATCH[match]}, any time, any opponent lineup"),
-                         ([], "all bench minutes")]
+            tries = [([("phase", phase), ("margin_band", [band]), ("opponent_starter_band", OPP[opp])],
+                      f"{phase_label}, {band.lower()}{vs_opp}"),
+                     ([("phase", phase), ("margin_band", [band])], f"{phase_label}, {band.lower()}, any opponent lineup"),
+                     ([("margin_band", [band])], f"{band.lower()}, any time"),
+                     ([], "all bench minutes")]
             for filters, label in tries:
                 rank = rank_for(filters)
                 if not rank.empty:
