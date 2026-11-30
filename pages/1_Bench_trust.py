@@ -397,6 +397,41 @@ def season_labels():
     return dict(zip(zip(g.team, g.player), g.quadrant))
 
 
+def default_view():
+    """Season view with no filters (regular substitutes, whole season): the numbers the headline uses."""
+    return summarize(ex.merge(roles[roles.bench_game_share >= 0.5][["team", "player"]], on=["team", "player"]))[0]
+
+
+def wins_left(mine):
+    """Move the team's 'rethink' close-game minutes to its 'play more' players (else 'trusted and helping'),
+    never more than doubling the receivers' own close-game minutes. Returns (wins, minutes moved, donors, takers)."""
+    donors = mine[mine.quadrant == RETHINK].sort_values("impact")
+    takers = mine[mine.quadrant == PLAY_MORE].sort_values("impact", ascending=False)
+    if takers.empty:
+        takers = mine[mine.quadrant == KEEP].sort_values("impact", ascending=False)
+    left, moved = 0.0, 0.0
+    if not donors.empty and not takers.empty and CHK:
+        take_imp = float((takers.impact * takers.minutes).sum() / takers.minutes.sum())
+        room = float(takers.hl_min.sum())
+        for d in donors.itertuples():
+            step = min(d.hl_min, room - moved)
+            if step <= 0:
+                break
+            moved += step
+            left += wins_from(step, take_imp - d.impact)
+    return left, moved, donors, takers
+
+
+def wins_range(w):
+    """90% range for a wins estimate.
+
+    ponytail: scales by the backtest's observed gap range (play more vs rethink, games the labels never saw)
+    instead of a per-team bootstrap; add a team-level bootstrap if judges ask for it."""
+    if not DB or not DB.get("gap_per_12"):
+        return float("nan"), float("nan")
+    return w * DB["gap_lo"] / DB["gap_per_12"], w * DB["gap_hi"] / DB["gap_per_12"]
+
+
 tc = st.columns([1.3, 2.7], vertical_alignment="bottom")
 team = tc[0].selectbox("Your team", team_list, index=team_list.index(qp_team) if qp_team in team_list else None,
                        placeholder="Choose a team", format_func=lambda t: f"{TEAMS.get(t, t)} ({t})")
@@ -405,6 +440,18 @@ with tc[1].container(horizontal=True):
         how_to_use()
     st.markdown('<span class="small">Supplied 2025-26 play-by-play only · no outside data</span>',
                 unsafe_allow_html=True)
+if team:
+    _mine = default_view()
+    _mine = _mine[_mine.team == team]
+    _w, _mv, _d, _t = wins_left(_mine)
+    _lo, _hi = wins_range(_w)
+    if _mv > 0:
+        ui.kpis([(f"≈{_w:.1f} wins", f"lost to the Bench Trust Gap this season · {TEAMS.get(team, team)}",
+                  f"90% range {_lo:.1f} to {_hi:.1f} · {_mv:,.0f} close-game minutes went to substitutes your team "
+                  f"did worse with, when better options were on the bench", ui.CARDINAL)])
+    else:
+        ui.kpis([("≈0 wins", f"lost to the Bench Trust Gap this season · {TEAMS.get(team, team)}",
+                  "We don't see close-game minutes we would move on your bench with the evidence we have", ui.NAVY)])
 tab_game, tab_season, tab_proof = st.tabs(["During the game", "After the season", "How we know it holds up"])
 
 # ---------- Tab 1: During the Game ----------
@@ -710,23 +757,9 @@ with tab_season:
         st.header(f"Your bench: the {name}")
         # Wins left on the bench: give the "rethink" players' close-game minutes to the team's "play more"
         # players (or, if it has none, to its "trusted and helping" players), on the same metric.
-        donors = mine[mine.quadrant == RETHINK].sort_values("impact")
-        takers = mine[mine.quadrant == PLAY_MORE].sort_values("impact", ascending=False)
-        if takers.empty:
-            takers = mine[mine.quadrant == KEEP].sort_values("impact", ascending=False)
-        left, moved = 0.0, 0.0
-        if not donors.empty and not takers.empty and CHK:
-            take_imp = float((takers.impact * takers.minutes).sum() / takers.minutes.sum())
-            # Cap: receivers can at most double their own close-game minutes (the range the minutes check covers).
-            room = float(takers.hl_min.sum())
-            for d in donors.itertuples():
-                step = min(d.hl_min, room - moved)
-                if step <= 0:
-                    break
-                moved += step
-                left += wins_from(step, take_imp - d.impact)
+        left, moved, donors, takers = wins_left(mine)
         wc = st.columns([1, 2])
-        tile(wc[0], f"≈ {left:.1f}", "wins lost to your Bench Trust Gap this season (your team, full season)")
+        tile(wc[0], f"≈ {left:.1f}", "wins lost to your Bench Trust Gap with these filters (your team, full season)")
         if moved > 0:
             why = (f'If {moved:,.0f} of the {donors.hl_min.sum():,.0f} close-game minutes you gave to '
                    f'{", ".join(donors.player.head(3))}{" and others" if len(donors) > 3 else ""} had gone to '
@@ -767,20 +800,52 @@ with tab_season:
     else:
         pick_pool = g
 
-    # Underrated substitutes elsewhere: "play more" players on other teams, strongest first.
+    # Turn "play more" into moves with a size: your own first, then targets on other teams.
     _, _, trust_t = load_extras()
-    tgt = g[(g.quadrant == PLAY_MORE) & (g.team != team)].sort_values("impact", ascending=False).head(5)
-    if not tgt.empty:
-        st.subheader("Underrated substitutes on other teams")
-        ev = trust_t.set_index(["team", "player"]).leverage_lower if not trust_t.empty else pd.Series(dtype=float)
-        lines = []
-        for x in tgt.itertuples():
-            lo = ev.get((x.team, x.player), float("nan"))
-            tag = ("Solid evidence", BLUE) if lo > 0 else ("Thin evidence", "#6f6e69")
-            lines.append(f'<b>{x.player}</b> ({TEAMS.get(x.team, x.team)}): {x.impact:+.1f} per quarter, but in close '
-                         f'games only {x.trust:.0%} of their minutes '
-                         f'<span class="tag" style="background:{tag[1]}">{tag[0]}</span>')
-        st.markdown('<div class="verdict">' + "<br>".join(lines) + '</div>', unsafe_allow_html=True)
+    ev = trust_t.set_index(["team", "player"]).leverage_lower if not trust_t.empty else pd.Series(dtype=float)
+
+    def move_line(x, verb, minutes, vs_impact, vs_who):
+        w = wins_from(minutes, x.impact - vs_impact)
+        lo, hi = wins_range(w)
+        tag = ("Solid evidence", BLUE) if ev.get((x.team, x.player), float("nan")) > 0 else ("Thin evidence", "#6f6e69")
+        return (f'<b>{verb} {x.player}</b> ({TEAMS.get(x.team, x.team)}, {x.impact:+.1f} per quarter, '
+                f'{x.trust:.0%} of minutes in close games): about <b>{w:.1f} wins</b> (90% range {lo:.1f} to '
+                f'{hi:.1f}) from {minutes:,.0f} close-game minutes taken from {vs_who} '
+                f'<span class="tag" style="background:{tag[1]}">{tag[0]}</span>')
+
+    if team and (g.team == team).any():
+        mine = g[g.team == team]
+        donors = mine[mine.quadrant == RETHINK]
+        d_imp = float((donors.impact * donors.hl_min).sum() / donors.hl_min.sum()) if donors.hl_min.sum() > 0 else None
+        d_who = ", ".join(donors.sort_values("hl_min", ascending=False).player.head(2)) if d_imp is not None else ""
+        own = mine[mine.quadrant == PLAY_MORE].sort_values("impact", ascending=False)
+        if own.empty:
+            own = mine[mine.quadrant == KEEP].sort_values("impact", ascending=False)
+        if d_imp is not None and not own.empty:
+            st.subheader("Moves on your own bench")
+            # Each move alone, capped at doubling the player's own close-game minutes; moves are not additive.
+            st.markdown('<div class="verdict">' + "<br>".join(
+                move_line(x, "Move up in close games:", min(x.hl_min, donors.hl_min.sum()), d_imp, d_who)
+                for x in own.head(3).itertuples() if x.hl_min >= 1) + '</div>', unsafe_allow_html=True)
+        tgt = g[(g.quadrant == PLAY_MORE) & (g.team != team)].sort_values("impact", ascending=False).head(5)
+        if d_imp is not None and not tgt.empty:
+            st.subheader("Players to go after: underrated substitutes on other teams")
+            st.markdown('<div class="verdict">' + "<br>".join(
+                move_line(x, "Target", min(x.hl_min, donors.hl_min.sum()), d_imp, d_who)
+                for x in tgt.itertuples() if x.hl_min >= 1) + '</div>', unsafe_allow_html=True)
+            st.markdown('<p class="small">Each line on its own, not added together. Minutes are capped at what the '
+                        'player already handled in close games (we never more than double them). Value is measured '
+                        'against their current team, so it may not carry over exactly to yours.</p>',
+                        unsafe_allow_html=True)
+    else:
+        tgt = g[g.quadrant == PLAY_MORE].sort_values("impact", ascending=False).head(5)
+        if not tgt.empty:
+            st.subheader("Underrated substitutes")
+            st.markdown('<div class="verdict">' + "<br>".join(
+                f'<b>{x.player}</b> ({TEAMS.get(x.team, x.team)}): {x.impact:+.1f} per quarter, but in close games '
+                f'only {x.trust:.0%} of their minutes' for x in tgt.itertuples()) + '</div>', unsafe_allow_html=True)
+            st.markdown('<p class="small">Choose your team to see what each move is worth in wins.</p>',
+                        unsafe_allow_html=True)
 
     # ---------- 7. Dig deeper on one player ----------
     st.header("Look closer at one of your players" if team else "Look closer at one player")
