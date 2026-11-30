@@ -36,6 +36,7 @@ python -m src.reliability --season 2025-2026        # split-season stability and
 python -m src.export_navya                          # aggregate files for the page -> deploy/2025-2026/navya
 python -m src.navya_checks                          # backtest, minutes-load check, points-to-wins -> checks.json
 python -m src.navya_checks2                         # plus-minus comparison, robustness, teammates, ahead/behind, fatigue
+python -m src.decision_value                        # decision backtest in wins, pace check, win-probability grid for the page
 
 python -m pytest
 python -m streamlit run streamlit_app.py

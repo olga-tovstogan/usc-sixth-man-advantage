@@ -1,0 +1,72 @@
+{
+  "decision_backtest": {
+    "split_date": "2026-01-17",
+    "second_half_games": 603,
+    "gap_per_12": 2.982769362137141,
+    "gap_lo": 1.601600574778118,
+    "gap_hi": 4.63917847460054,
+    "rethink_close_minutes": 2711.75,
+    "movable_close_minutes": 641.6999999999999,
+    "teams_with_a_move": 17,
+    "points": 159.5035916402836,
+    "points_lo": 85.64559073625985,
+    "points_hi": 248.08006892926383,
+    "wins": 8.520811381010672,
+    "wins_lo": 4.5752570006367,
+    "wins_hi": 13.252638721149143,
+    "wins_if_all_rethink_minutes_moved": 36.00796363169034,
+    "close_leverage": 2.009955228585519,
+    "wins_per_point": 0.026578110413562697,
+    "top_teams": [
+      {
+        "team": "OKC",
+        "movable_minutes": 90.76666666666667,
+        "wins": 1.2052448906805913
+      },
+      {
+        "team": "BKN",
+        "movable_minutes": 90.6,
+        "wins": 1.2030318078846296
+      },
+      {
+        "team": "LAC",
+        "movable_minutes": 85.13333333333334,
+        "wins": 1.1304426921770954
+      },
+      {
+        "team": "POR",
+        "movable_minutes": 53.833333333333336,
+        "wins": 0.7148257430955398
+      },
+      {
+        "team": "MIL",
+        "movable_minutes": 48.8,
+        "wins": 0.6479906426575048
+      }
+    ]
+  },
+  "pace": {
+    "possessions_per_minute": 1.9857963688274152,
+    "prior_possessions": 953.1822570371593,
+    "reserves": 385,
+    "rank_corr_per12_vs_per100": 0.9999337611869995,
+    "same_help_or_hurt_share": 1.0,
+    "trust_vs_impact_r_per12": 0.0735943621487396,
+    "trust_vs_impact_r_per100": 0.0713495259569573,
+    "median_game_pace": 95.0103092783505,
+    "split": {
+      "fast": {
+        "reserves": 377,
+        "trust_vs_impact_r": 0.08113292396130227,
+        "mean_pace": 100.13777635168138
+      },
+      "slow": {
+        "reserves": 359,
+        "trust_vs_impact_r": 0.046660136189552205,
+        "mean_pace": 90.43192818955734
+      }
+    },
+    "fast_vs_slow_impact_r": 0.33092818717267747,
+    "fast_slow_reserves": 340
+  }
+}

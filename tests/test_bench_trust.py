@@ -10,6 +10,11 @@ ENTRY = Path(__file__).resolve().parents[1] / "streamlit_app.py"
 def test_bench_trust_opens_and_handles_a_team():
     app = AppTest.from_file(str(ENTRY), default_timeout=120).run()
     assert not app.exception
-    assert app.title[0].value == "Which substitute should you send in?"
+    assert any("The Bench Trust Gap" in m.value for m in app.markdown)
+    assert any('class="kpis"' in m.value for m in app.markdown)
     app.selectbox[0].set_value("DEN").run()
+    assert not app.exception
+    assert any('class="answer"' in m.value for m in app.markdown)
+    app.slider[0].set_value(2.0).run()
+    app.slider[1].set_value(-2).run()
     assert not app.exception

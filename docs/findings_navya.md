@@ -45,3 +45,12 @@ Current numbers (default view, 385 regular substitutes): trust vs impact correla
 | Teammate quality | Adjusting for the four teammates' on-court rating: rank corr 0.999, 3 of 385 change group, split-half 0.37 vs 0.37. Not folded in (no gain). |
 | Ahead vs behind | A reserve's leading-minus-trailing gap repeats moderately (r 0.27, 260 reserves); added "We're ahead / behind" to the score picker. League benches: +1.7 trailing vs -2.6 leading. |
 | Fatigue within a stint | No fade: minutes 4+ into a stint +0.3 per 12 vs earlier (range -0.1 to +0.8); median bench stint 4.3 min. |
+
+## Sharpening pass (2026-11-30)
+
+| Check | Result |
+|---|---|
+| Decision backtest in wins (`src/decision_value.py`) | Second-half replay with first-half labels: move "rethink" close-game minutes to the same team's "play more" reserves, never more than doubling the receivers' own minutes (642 of 2,712 minutes, 17 teams). At the observed gap (+3.0 per 12, 90% +1.6 to +4.6): ≈160 points, ≈8.5 wins league-wide (90% 4.6 to 13.3). Uncapped: ≈36 wins, not headlined. |
+| Pace | Per 100 possessions vs per 12 minutes: rank corr 1.000, 100% same help/hurt call. Trust vs help: 0.08 in fast games, 0.05 in slow (median 95 poss/48). Fast vs slow impact agree at r 0.33 (340 reserves): no pace-specialist effect. |
+| Win-probability card | During the Game takes the exact score and minutes left, maps them to the metric's bands (widening one step at a time if the team has too few minutes, and saying so), and converts the gap between the recommended and most-used substitute into win probability over a typical 4.3 minute bench stretch, using the local slope of the 2025-26 win-probability grid. |
+| Design | Hero claim with four proof numbers, bordered cards, three tabs (During the game, After the season, How we know it holds up); styles in `src/ui_style.py`, modeled on the team's earlier crime-case dashboard. |
