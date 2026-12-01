@@ -119,6 +119,27 @@ def season_to_season(prev, cur, same_team=False):
     return out
 
 
+def team_measures(s):
+    """Per team (>= 4 regular substitutes): does the coach's close-game trust track help?
+
+    alloc_r: corr of impact and close-game share across the team's reserves; tilt: close-minute-weighted
+    minus all-minute-weighted impact; rethink_close_share: share of close bench minutes to 'rethink' reserves."""
+    g = quadrants(per_player(s, MIN_MIN, MIN_GAMES))
+    rows = {t: {"alloc_r": x.impact.corr(x.trust),
+                "tilt": np.average(x.impact, weights=x.hl_min) - np.average(x.impact, weights=x.minutes),
+                "rethink_close_share": x.hl_min[x.quadrant == "rethink"].sum() / x.hl_min.sum()}
+            for t, x in g.groupby("team") if len(x) >= 4}
+    return pd.DataFrame(rows).T.astype(float)
+
+
+def team_persistence(frames):
+    """Season-to-season correlation of each team's measure across the 30 teams (no coach data, so no coach split)."""
+    seasons = sorted(frames)
+    t = {y: team_measures(frames[y]) for y in seasons}
+    return {f"{a}:{b}": {c: float(t[a][c].corr(t[b][c])) for c in t[a].columns}
+            for a, b in zip(seasons, seasons[1:])}
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--raw-dir", default="data/raw/data")
@@ -136,4 +157,8 @@ if __name__ == "__main__":
         report.setdefault("season_to_season", {})[pair] = {
             "any_team": season_to_season(a, b), "same_team": season_to_season(a, b, same_team=True)}
         print(pair, json.dumps(report["season_to_season"][pair], indent=1), flush=True)
+    if args.pairs:
+        seasons = sorted({s for pair in args.pairs for s in pair.split(":")})
+        report["team_persistence"] = team_persistence({y: season_frame(args.processed_root, y) for y in seasons})
+        print(json.dumps(report["team_persistence"], indent=1))
     Path(args.out).write_text(json.dumps(report, indent=2))

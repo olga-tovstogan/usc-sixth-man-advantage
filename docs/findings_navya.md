@@ -81,3 +81,13 @@ Small gain. Switching the 2025-26 segments to the 10-season grid: leverage r = 0
 Across any team (players who moved pooled): r 0.03 and 0.13. The metric is an in-season tool (first half -> second half r 0.37); it does not carry across a summer, and labels should be rebuilt each season. Shown in the "How we know it holds up" tab, section 10b.
 
 Older files (before 2025-26) log a sub as one `type=sub` row with the post-sub lineup already stamped, and have no `end of game` row or away/home team columns. `src.cleaning` keeps snapshots as the lineup record (sub rows carry the previous snapshot), `src.validation` logs the snapshot/sub-field mismatches as warnings for those seasons only, and `--allow-incomplete` quarantines games missing boundaries. Accepted: 2024-25 1,293 of 1,321 games, 2023-24 1,297; points and seconds conserve in every accepted game.
+
+**Do teams (coaches) repeat their bench allocation?** (`team_persistence` in `multi_season.json`; 30 teams, no coach data in the play-by-play so no same-coach split.)
+
+| Team measure | 2023-24 -> 2024-25 | 2024-25 -> 2025-26 | Within-season odd/even games (23-24 / 24-25 / 25-26) |
+|---|---|---|---|
+| Trust tracks help (corr across the team's reserves) | 0.18 | 0.10 | 0.29 / 0.20 / 0.24 |
+| Close-minute tilt toward better subs | 0.26 | 0.09 | 0.27 / 0.09 / 0.23 |
+| Share of close bench minutes to "rethink" subs | 0.24 | 0.13 | 0.03 / 0.17 / -0.12 |
+
+With 30 teams, r needs about 0.36 to be distinguishable from zero; none are, and the measures are noisy even within a season (about 10 reserves per team). So no team-level "this coach repeats the mistake" claim. What does recur is the league pattern: across all reserves, close-game trust barely tracks help in every season (r 0.08, 0.10, 0.07 for 2023-24, 2024-25, 2025-26; 385 reserves each). Not added to the dashboard.
