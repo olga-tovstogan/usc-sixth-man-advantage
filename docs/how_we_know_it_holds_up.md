@@ -178,3 +178,26 @@ navya asked to keep the dashboard plain for coaches and GMs, so these ranges cam
 What stays in the app: the **Solid evidence** tag still means the best option's whole 90% range is above zero and its edge is at least 0.5 points per quarter; **Thin evidence** means the edge is at least 0.5 but the range crosses zero (now worded "a lean, not a lock: results here have been mixed"). Under 0.5 the app says there is no clear best substitute.
 
 **3. After the season, recommended moves ("Play X more: about N wins").** Each move's wins had a 90% range using the same 0.54× to 1.56× scaling. The Solid/Thin evidence tag stays and still uses the player's season-long range (whole range above zero = Solid).
+
+## Cut from the app after the coach review (2026-12-01)
+
+These were removed to keep the app usable during a timeout. Nothing about the numbers changed.
+
+**During the game.**
+- *How the win-chance number works.* The gap between two substitutes (points per quarter, the same measure as the season view) times the next 4 minutes (a typical bench stretch), valued at what one point is worth at that exact score and time, from a win-probability model fit on 2025-26 games. The card now shows only the win-chance number and who it is compared with.
+- *One voice with the season view.* A substitute flagged "Rethink close-game minutes" for the season is never named "Best fit" for a moment. If the top player in a moment is flagged, the card picks the best unflagged option with an edge of 0.5+ points per quarter, or says there is no clear pick, and adds one line naming the flagged player.
+- *"Every option in this spot" chart* (one dot per substitute, points per quarter). Replaced by an "Also good here" line with up to two more options, shown only when 3+ substitutes qualify.
+- *"Why him".* The all-season offense/defense split now appears as a few words in the card's reason ("mostly on defense") and in the player card.
+- *Extra card text:* the minutes window, the points equivalent, the team's current win chance and the season-view label.
+- New: *Tested in close games?* Each suggested substitute shows their close-game minutes this season (stakes 1.5+). Under 30 minutes is flagged "Untested".
+
+**After the season.**
+- *The second "wins lost" tile.* The headline now appears once, at the top. The bench summary explains why the moved minutes are fewer than the minutes going to weaker substitutes: we never more than double what the better options have actually played in close games.
+- *What-if slider* now starts at that same safe amount (the smaller of the two players' close-game minutes), not half the first player's minutes.
+- *Moves worth under 0.1 wins* are hidden. Only the top 3 trade targets are shown.
+- *"Narrow the season" filters:* part of the season (regular season / playoffs), why the substitute came in (rest, quarter start, timeout, opponent run, foul trouble, garbage time), who else was on the court (only substitutes / mixed with starters), rest (second game in two nights / rested), and the "only regular substitutes" toggle (now always on). The exports still carry these columns, so they can come back.
+- New: *Last 15 games* (each team's last 15 games by game id; the export has no dates, so the NBA Cup final sorts first and never counts as recent).
+
+**Header.** Removed "USC Sports Analytics · Sixth Man Advantage · NBA 2025-26 play-by-play" (now "NBA 2025-26") and "Supplied 2025-26 play-by-play only · no outside data". The data rules are in section 1.
+
+**Pregame card (new tab).** Top 3 substitutes in close games (stakes 1.5+) when ahead and when behind, ranked on the in-game measure (at least 15 minutes over 3 games), with season-flagged players left out; "Hold back" lists the team's "Rethink" players by close-game minutes. Downloadable as a text file to print.

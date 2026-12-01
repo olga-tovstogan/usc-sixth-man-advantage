@@ -15,6 +15,10 @@ def test_bench_trust_opens_and_handles_a_team():
     assert not app.exception
     assert any('class="kpis"' in m.value for m in app.markdown)  # team headline: wins lost to the trust gap
     assert any('class="answer"' in m.value for m in app.markdown)
+    assert any("Hold back in close games" in m.value for m in app.markdown)  # pregame card
+    assert not any("Every option in this spot" in e.label for e in app.expander)
+    app.radio[0].set_value("Last 15 games").run()
+    assert not app.exception
     app.slider[0].set_value(2.0).run()
     app.slider[1].set_value(-2).run()
     assert not app.exception

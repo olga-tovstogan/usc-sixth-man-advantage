@@ -7,6 +7,7 @@ active filters. Trust = share of the reserve's bench minutes at leverage >= 1.5.
 """
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -20,7 +21,7 @@ if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 from src.metrics import summarize as metric_summary  # noqa: E402
 from src import ui_style as ui  # noqa: E402
-from src.decision_value import moment_bands, wp_gain, STINT_MINUTES  # noqa: E402
+from src.decision_value import moment_bands, wp_gain  # noqa: E402
 
 ROOT = REPO / "deploy" / "2025-2026" / "navya"
 PRIOR, MIN_MIN, MIN_GAMES = 480.0, 30.0, 5
@@ -92,12 +93,6 @@ def summarize(ex):
     good, trusted = g.impact > 0, g.trust >= cut
     g["quadrant"] = np.select([good & trusted, good & ~trusted, ~good & trusted], [KEEP, PLAY_MORE, RETHINK], FINE)
     return g, cut
-
-
-def tile(col, num, label, color=None):
-    dot = f'<span class="dot" style="background:{color}"></span>' if color else ""
-    col.markdown(f'<div class="tile"><div class="num">{num}</div><div class="lbl">{dot}{label}</div></div>',
-                 unsafe_allow_html=True)
 
 
 ex, bands, roles = load()
@@ -186,16 +181,6 @@ def wins_from(minutes, gain_per_12):
     return minutes * gain_per_12 / 12 * CHK["close_leverage"] * CHK["wins_per_point"] * keep
 
 
-
-
-
-
-
-
-
-
-
-
 DV = _read_json("decision_value.json")
 DB, PACE = DV.get("decision_backtest", {}), DV.get("pace", {})
 VAL = _read_json("validation.json")
@@ -207,7 +192,7 @@ def load_grid():
     return pd.read_csv(path) if path.exists() else None
 
 
-ui.hero("USC Sports Analytics · Sixth Man Advantage · NBA 2025-26 play-by-play",
+ui.hero("NBA 2025-26",
         "The Bench Trust Gap",
         "When games get close, coaches hand the bench minutes to the wrong substitutes.")
 
@@ -245,14 +230,67 @@ def wins_left(mine):
     return left, moved, donors, takers
 
 
+UNTESTED = 30.0  # under this many close-game minutes this season, a pick is flagged as untested
+
+
+@st.cache_data
+def close_minutes():
+    """(team, player) -> close-game minutes (stakes 1.5+) this season, all bench stints."""
+    return ex[ex.hl].groupby(["team", "player"]).minutes.sum().to_dict()
+
+
+def tested_html(team_, player, short=False):
+    m = close_minutes().get((team_, player), 0.0)
+    if m < UNTESTED:
+        return f'<span style="color:{ORANGE}"><b>Untested:</b> only {m:,.0f} close-game min</span>' if short else \
+            f'<span style="color:{ORANGE}"><b>Untested:</b> only {m:,.0f} close-game minutes this season</span>'
+    return f'{m:,.0f} close-game min' if short else f'Tested: {m:,.0f} close-game minutes this season'
+
+
+def last_games(df, n=15):
+    """Keep each team's last n games. Game ids run in date order within a season type; the order key puts
+    play-in (5) after the regular season (2) and playoffs (4) last."""
+    # ponytail: no game dates in the export, so the Cup final (6) sorts first and never counts as recent.
+    gid = df.game_id.astype(str).str.zfill(10)
+    key = gid.str[2].map({"6": 0, "2": 1, "5": 2, "4": 3}).astype(str) + gid.str[3:]
+    recent = df.assign(_k=key).groupby("team")._k.transform(lambda k: k.isin(sorted(k.unique())[-n:]))
+    return df[recent.values]
+
+
+def rank_moments(sel):
+    """Rank a team's substitutes on a slice of moments (same measure as the in-game card)."""
+    if sel.empty:
+        return pd.DataFrame()
+    r = metric_summary(sel.assign(excess_points=sel.excess_adj.astype(float), minutes=sel.minutes.astype(float),
+                                  matched=True, segment_id=sel.index.astype(str)),
+                       prior_minutes=PRIOR, min_minutes=MOMENT_MIN, min_games=MOMENT_GAMES)
+    return r[r.eligible & r.leverage_lift.notna()].sort_values("leverage_lift", ascending=False)
+
+
+@st.cache_data
+def pregame(team_):
+    """Top 3 substitutes in close games when ahead and when behind, and who to hold back (season 'rethink')."""
+    mo = load_moments()
+    close = mo[(mo.team == team_) & (mo.leverage >= 1.5)]
+    labels = season_labels()
+    out = {}
+    for lead in ("ahead", "behind"):
+        r = rank_moments(close[close.lead == lead])
+        if not r.empty:
+            r = r[(r.leverage_lift > 0) & (r.player.map(lambda p: labels.get((team_, p))) != RETHINK)]
+        out[lead] = r.head(3)[["player", "leverage_lift"]].values.tolist() if not r.empty else []
+    mine = default_view()
+    out["hold"] = mine[(mine.team == team_) & (mine.quadrant == RETHINK)].sort_values(
+        "hl_min", ascending=False).player.head(3).tolist()
+    return out
+
+
 tc = st.columns([1.3, 2.7], vertical_alignment="bottom")
 team = tc[0].selectbox("Your team", team_list, index=team_list.index(qp_team) if qp_team in team_list else None,
                        placeholder="Choose a team", format_func=lambda t: f"{TEAMS.get(t, t)} ({t})")
 with tc[1].container(horizontal=True):
     if st.button("How to use this dashboard", icon=":material/help:"):
         how_to_use()
-    st.markdown('<span class="small">Supplied 2025-26 play-by-play only · no outside data</span>',
-                unsafe_allow_html=True)
 if team:
     _mine = default_view()
     _mine = _mine[_mine.team == team]
@@ -264,7 +302,9 @@ if team:
     else:
         ui.kpis([("≈0 wins", f"lost to the Bench Trust Gap this season · {TEAMS.get(team, team)}",
                   "We don't see close-game minutes we would move on your bench with the evidence we have", ui.NAVY)])
-tab_game, tab_season = st.tabs(["During the game", "After the season"])
+tab_game, tab_pre, tab_season = st.tabs(["During the game", "Pregame card", "After the season"])
+
+game_pick = None
 
 # ---------- Tab 1: During the Game ----------
 with tab_game:
@@ -292,12 +332,7 @@ with tab_game:
         for col, choice in filters:
             if choice and col in sel:
                 sel = sel[sel[col].isin(choice)]
-        if sel.empty:
-            return pd.DataFrame()
-        r = metric_summary(sel.assign(excess_points=sel.excess_adj.astype(float), minutes=sel.minutes.astype(float),
-                                      matched=True, segment_id=sel.index.astype(str)),
-                           prior_minutes=PRIOR, min_minutes=MOMENT_MIN, min_games=MOMENT_GAMES)
-        return r[r.eligible & r.leverage_lift.notna()]
+        return rank_moments(sel)
 
     rank, scope = pd.DataFrame(), ""
     if not team:
@@ -328,146 +363,114 @@ with tab_game:
             if rank.empty:
                 st.info("Everyone with enough minutes in this moment is ruled out.")
         if not rank.empty:
-            rank = rank.sort_values("leverage_lift", ascending=False).copy()
-            # Season label (default season view) so this tab can't silently contradict After the Season.
+            # One voice with After the season: a substitute flagged "rethink" for the season is never the pick.
             season = season_labels()
             label_of = lambda p: season.get((team, p))  # noqa: E731
-            best = rank.iloc[0]
             used = rank.sort_values("matched_minutes", ascending=False).iloc[0]
+            ok = rank[(rank.leverage_lift >= 0.5) & (rank.player.map(label_of) != RETHINK)]
+            top = rank.iloc[0]
             grid = load_grid()
-            clear_edge = best.leverage_lift >= 0.5  # under half a point per quarter = no real difference
-            solid = clear_edge and best.leverage_lower > 0
-            sure_tag, sure_col = ("Solid evidence", BLUE) if solid else ("Thin evidence", "#6f6e69")
-            versus, gap = None, 0.0
-            if not clear_edge:
-                headline = "No clear best substitute in this moment."
-                detail = (f"Nobody on your bench has helped here by more than half a point per quarter "
-                          f"(best: {best.player}, {best.leverage_lift:+.1f}). The data can't separate them, so go "
-                          f"with matchups and who is fresh.")
-            elif best.player == used.player:
-                second = rank.iloc[1] if len(rank) > 1 else None
-                headline = f"Best fit for this moment: {best.player}".rstrip(".") + "."
-                if second is not None:
-                    gap, versus = best.leverage_lift - second.leverage_lift, second.player
-                detail = (f"Already your most-used substitute here. Your team did {best.leverage_lift:+.1f} points "
-                          f"per quarter with them vs similar moments without them.")
+            note = ""
+            if top.leverage_lift >= 0.5 and label_of(top.player) == RETHINK:
+                note = (f'<div class="detail small">{top.player} has done well in this spot, but not in close games '
+                        f'over the season, so we don\'t lead with them.</div>')
+            if ok.empty:
+                best, solid, versus, gap = None, False, None, 0.0
+                headline = "No clear best substitute here."
+                reason = "Nobody has a clear edge in this spot. Go with matchups and who is fresh."
             else:
-                headline = f"Best fit for this moment: {best.player}, ahead of {used.player}".rstrip(".") + "."
-                gap, versus = best.leverage_lift - used.leverage_lift, used.player
-                detail = (f"You've used {used.player} most in this spot ({used.matched_minutes:,.0f} minutes, "
-                          f"{used.leverage_lift:+.1f} per quarter); your team did better with {best.player} "
-                          f"({best.leverage_lift:+.1f}).")
-            season_note = ""
-            if clear_edge and label_of(best.player) == RETHINK:
-                alt_rows = rank[(rank.player != best.player) & (rank.player.map(label_of) != RETHINK)
-                                & (rank.leverage_lift >= 0.5)]
-                nxt = (f" Next-best option not flagged for the season: <b>{alt_rows.iloc[0].player}</b> "
-                       f"({alt_rows.iloc[0].leverage_lift:+.1f} here)." if not alt_rows.empty else
-                       " No other substitute has a clear edge here.")
-                season_note = (f'<div class="detail">Heads-up: over all close-game minutes this season, '
-                               f'{best.player} is in <b>"{RETHINK}"</b>. This spot has far fewer minutes than the '
-                               f'season view, so treat it as a matchup lean.{nxt}</div>')
+                best = ok.iloc[0]
+                game_pick = best.player
+                solid = bool(best.leverage_lower > 0)
+                headline = f"Best fit: {best.player}"
+                if best.player != used.player:
+                    versus, gap = used.player, best.leverage_lift - used.leverage_lift
+                else:
+                    nxt = rank[rank.player != best.player]
+                    versus, gap = (nxt.iloc[0].player, best.leverage_lift - nxt.iloc[0].leverage_lift) \
+                        if not nxt.empty else (None, 0.0)
+                style, _, _ = load_extras()
+                srow = style[(style.team == team) & (style.player == best.player)]
+                lean = ""
+                if not srow.empty:
+                    sr = srow.iloc[0]
+                    off, dfn = sr.for_q - sr.team_for_q, sr.team_against_q - sr.against_q
+                    lean = "" if max(off, dfn) < 0.5 else ", mostly on defense" if dfn >= off else ", mostly on offense"
+                reason = f"Your team did {best.leverage_lift:+.1f} points per quarter with them in this spot{lean}."
+            sure_tag, sure_col = ("Solid evidence", BLUE) if solid else ("Thin evidence", "#6f6e69")
             wp_html = ""
             if grid is not None and versus:
-                wp_now, dwp, pts = wp_gain(grid, margin, minutes_left * 60, gap)
+                _, dwp, _ = wp_gain(grid, margin, minutes_left * 60, gap)
                 cls = "wp" if dwp >= 0 else "wp neg"
-                window = min(STINT_MINUTES, minutes_left)
                 wp_html = (f'<span class="{cls}">{dwp * 100:+.1f} percentage points of win chance</span>'
-                           f'<span class="small">vs {versus}, over '
-                           f'the next {window:.1f} minutes · ≈{pts:+.1f} points · your chance to win now '
-                           f'≈{wp_now:.0%}</span><br>')
-            widen_note = (f'<br><span class="small">Not enough of your minutes in exactly this spot, so this uses '
-                          f'<b>{scope}</b>.</span>' if widened else "")
-            lab = label_of(best.player)
-            lab_html = f' <span class="small">· Season view: {lab}</span>' if clear_edge and lab else ""
-            sure_txt = ("They have helped here consistently across games." if solid else
-                        "A lean, not a lock: results here have been mixed. Check the film." if clear_edge else
-                        "Every option is close to zero here.")
+                           f'<span class="small">vs {versus}</span><br>')
+            widen_note = (f' <span class="small">· not enough minutes in exactly this spot, so this uses '
+                          f'{scope}</span>' if widened else "")
+            tag_html = (f'<span class="tag" style="background:{sure_col}">{sure_tag}</span> '
+                        f'<span class="small">{tested_html(team, best.player)}</span>' if best is not None else "")
             st.markdown(
-                f'<div class="answer" style="--c:{sure_col if not solid else BLUE}">'
-                f'<div class="ctx">{TEAMS.get(team, team)} · {state} · {scope}</div>'
+                f'<div class="answer" style="--c:{BLUE if solid else "#6f6e69"}">'
+                f'<div class="ctx">{TEAMS.get(team, team)} · {state}{widen_note}</div>'
                 f'<div class="main">{headline}</div>{wp_html}'
-                f'<div class="detail">{detail}</div>{season_note}'
-                f'<div style="margin-top:.6rem"><span class="tag" style="background:{sure_col}">{sure_tag}</span> '
-                f'<span class="small">{sure_txt}</span>{lab_html}{widen_note}</div></div>', unsafe_allow_html=True)
-
-            style, _, _ = load_extras()
-            srow = style[(style.team == team) & (style.player == best.player)]
-            if not srow.empty and clear_edge:
-                sr = srow.iloc[0]
-                off, dfn = sr.for_q - sr.team_for_q, sr.team_against_q - sr.against_q
-                if max(off, dfn) < 0.5:
-                    why = (f"no single strength stands out: with {best.player} on, your team scores "
-                           f"{sr.for_q:.1f} and allows {sr.against_q:.1f} per quarter, close to your other substitutes.")
-                elif dfn >= off:
-                    why = (f"mostly defense. With {best.player} on, opponents score {dfn:.1f} fewer points per quarter "
-                           f"than with your other substitutes ({sr.against_q:.1f} vs {sr.team_against_q:.1f}); your "
-                           f"team scores {abs(off):.1f} {'more' if off >= 0 else 'fewer'}.")
-                else:
-                    why = (f"mostly offense. With {best.player} on, your team scores {off:.1f} more points per quarter "
-                           f"than with your other substitutes ({sr.for_q:.1f} vs {sr.team_for_q:.1f}); opponents "
-                           f"score {abs(dfn):.1f} {'fewer' if dfn > 0 else 'more'}.")
-                st.markdown(f'<p><b>Why {best.player}:</b> {why} <span class="small">(all bench minutes this '
-                            f'season)</span></p>', unsafe_allow_html=True)
-
-            with st.expander(f"Every option in this spot ({len(rank)} substitutes)"):
-                rank["side"] = np.where(rank.leverage_lift >= 0, "better", "worse")
-                base = alt.Chart(rank).encode(y=alt.Y("player:N", sort=rank.player.tolist(), title=None,
-                                                      axis=alt.Axis(labelFontSize=13, labelLimit=220, labelColor=INK)))
-                dots = base.mark_circle(size=150, opacity=1, stroke="white", strokeWidth=1.5).encode(
-                    x=alt.X("leverage_lift:Q", title="Your team does better with them here (points per quarter) →",
-                            axis=alt.Axis(format="+.0f", tickMinStep=1)),
-                    color=alt.Color("side:N", scale=alt.Scale(domain=["better", "worse"], range=[BLUE, ORANGE]), legend=None),
-                    tooltip=[alt.Tooltip("player:N", title="Player"),
-                             alt.Tooltip("leverage_lift:Q", format="+.1f", title="Points per quarter"),
-                             alt.Tooltip("matched_minutes:Q", format=",.0f", title="Minutes in this spot"),
-                             alt.Tooltip("games:Q", title="Games")])
-                zero = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color=MUTED, strokeDash=[4, 4]).encode(x="x:Q")
-                st.altair_chart(ui.altair_theme(alt.layer(zero, dots).properties(height=max(200, 36 * len(rank)))),
-                                width="stretch")
-                st.markdown('<p class="small">Right of the dashed line: your team did better with them in this '
-                            'spot. Left: worse.</p>', unsafe_allow_html=True)
+                f'<div class="detail">{reason}</div>{note}'
+                f'<div style="margin-top:.6rem">{tag_html}</div></div>', unsafe_allow_html=True)
+            others = rank[rank.player != (best.player if best is not None else "")]
+            others = others[(others.leverage_lift > 0) & (others.player.map(label_of) != RETHINK)].head(2)
+            if len(rank) >= 3 and not others.empty:
+                st.markdown('<p><b>Also good here:</b> ' + " · ".join(
+                    f'{x.player} ({x.leverage_lift:+.1f}; {tested_html(team, x.player, True)})'
+                    for x in others.itertuples()) + '</p>', unsafe_allow_html=True)
         elif team and moments is not None:
             st.info("Not enough bench minutes for this team to compare substitutes. Try another team.")
-        st.markdown(f'<p class="small">How the win-probability number works: the gap between the two substitutes '
-                    f'(points per quarter, same measure as the season view) times the next {STINT_MINUTES:g} minutes '
-                    f'(a typical bench stretch), valued at what one point is worth in this exact score and time, '
-                    f'from a win-probability model fit on 2025-26 games only. "Best fit for this moment" uses only this spot\'s minutes, so it can differ from the '
-                    f'season label in After the season.</p>', unsafe_allow_html=True)
 
 
-# ---------- Tab 2: After the Season ----------
+# ---------- Tab 2: Pregame card ----------
+with tab_pre:
+    st.markdown('<div class="section-tag">For the coach, before tip-off</div>', unsafe_allow_html=True)
+    st.markdown("## Your close-game list")
+    if not team:
+        st.info("Choose your team above to get the card.")
+    elif load_moments() is None:
+        st.info("The pregame card needs moments.parquet. Run `python -m src.export_navya` first.")
+    else:
+        card = pregame(team)
+        name = TEAMS.get(team, team)
+
+        def lines(rows):
+            return [f"{i}. <b>{p}</b> {v:+.1f} · {tested_html(team, p, True)}" for i, (p, v) in enumerate(rows, 1)] \
+                or ["No substitute with a clear edge yet."]
+
+        blocks = [("Close game, you're ahead", lines(card["ahead"])),
+                  ("Close game, you're behind", lines(card["behind"])),
+                  ("Hold back in close games", card["hold"] or ["Nobody flagged."])]
+        cols = st.columns(3)
+        for col, (title, rows) in zip(cols, blocks):
+            col.markdown(f'<div class="verdict"><b>{title}</b><br>' + "<br>".join(rows) + '</div>',
+                         unsafe_allow_html=True)
+        st.markdown('<p class="small">Close game = the moments that decide games (top eighth by stakes). The number '
+                    '= points per quarter: how much better your team did with them in those moments than without them. Hold back '
+                    '= substitutes your team did worse with in close games this season.</p>', unsafe_allow_html=True)
+        txt = f"{name}: close-game bench card (2025-26)\n\n" + "\n\n".join(
+            title.upper() + "\n" + "\n".join(rows) for title, rows in blocks)
+        txt = re.sub(r"<[^>]+>", "", txt)
+        st.download_button("Download printable card", txt, file_name=f"{team}_close_game_card.txt",
+                           icon=":material/print:")
+
+
+# ---------- Tab 3: After the Season ----------
 with tab_season:
     st.markdown('<div class="section-tag">For the general manager, planning rotations and the roster</div>',
                 unsafe_allow_html=True)
     st.markdown("## Are your close-game minutes going to the right substitutes?")
-    filt = st.expander("Narrow the season (optional)", icon=":material/tune:")
-    c = filt.columns(4)
-    comp = c[0].selectbox("Part of the season", ["Whole season", "Regular Season", "Playoffs"])
-    reason = c[1].selectbox("Why the substitute came in", list(REASONS))
-    unit = c[2].selectbox("Who else was on the court", ["Anyone", "Mixed with starters", "Only substitutes"])
-    b2b = c[3].selectbox("Rest", ["All games", "Second game in two nights", "Rested games"])
-    primary = filt.toggle("Only regular substitutes", value=True,
-                        help="Players who came off the bench in at least half of their games. "
-                             "Turn off to include starters who sometimes came off the bench.")
-
-    f = ex
-    if primary:
-        f = f.merge(roles[roles.bench_game_share >= 0.5][["team", "player"]], on=["team", "player"])
-    if comp != "Whole season":
-        f = f[f.competition == comp]
-    if unit == "Only substitutes":
-        f = f[f.unit == "All-bench"]
-    elif unit == "Mixed with starters":
-        f = f[f.unit != "All-bench"]
-    if b2b != "All games":
-        f = f[f.b2b == (b2b == "Second game in two nights")]
-    if REASONS[reason]:
-        f = f[f.entry_reason == REASONS[reason]]
+    recent = st.radio("Games", ["Whole season", "Last 15 games"], horizontal=True,
+                      help="Last 15 games shows recent form: each team's last 15 games.")
+    f = ex.merge(roles[roles.bench_game_share >= 0.5][["team", "player"]], on=["team", "player"])
+    if recent == "Last 15 games":
+        f = last_games(f)
 
     g, cut = summarize(f)
     if g.empty:
-        st.info("No substitute played at least 30 minutes across 5 games with these choices. Try widening them.")
+        st.info("No substitute played at least 30 minutes across 5 games in this window.")
         st.stop()
     g["label"] = g.player + " (" + g.team + ")"
 
@@ -533,7 +536,7 @@ with tab_season:
 
     if team and not (g.team == team).any():
         st.info("None of your substitutes has enough minutes in these games, so the player list below shows the "
-                "whole league. Widen the filters to bring your team back.")
+                "whole league. Try the whole season.")
     if team and (g.team == team).any():
         # ---------- 6. Your team in one sentence ----------
         name = TEAMS.get(team, team)
@@ -559,18 +562,16 @@ with tab_season:
         # Wins left on the bench: give the "rethink" players' close-game minutes to the team's "play more"
         # players (or, if it has none, to its "trusted and helping" players), on the same metric.
         left, moved, donors, takers = wins_left(mine)
-        wc = st.columns([1, 2])
-        tile(wc[0], f"≈ {left:.1f}", "wins lost to your Bench Trust Gap with these filters (your team, full season)")
         if moved > 0:
-            why = (f'If {moved:,.0f} of the {donors.hl_min.sum():,.0f} close-game minutes you gave to '
-                   f'{", ".join(donors.player.head(3))}{" and others" if len(donors) > 3 else ""} had gone to '
-                   f'{", ".join(takers.player.head(3))} instead, we estimate about <b>{left:.1f} more wins</b>. '
-                   f'We never more than double a player\'s own close-game minutes, because we have no evidence past '
-                   f'that. A rough size, not a forecast.')
+            # Reconciles the share above with the minutes we move: the move is capped by the better options' room.
+            why = (f'We would move {moved:,.0f} of the {donors.hl_min.sum():,.0f} close-game minutes that went to '
+                   f'{", ".join(donors.player.head(3))}{" and others" if len(donors) > 3 else ""}, to '
+                   f'{", ".join(takers.player.head(3))}: worth about <b>{left:.1f} wins</b>. Not more, because '
+                   f'{"those players have" if len(takers) > 1 else "that player has"} played only '
+                   f'{takers.hl_min.sum():,.0f} close-game minutes and we never more than double that.')
         else:
-            why = ("We don't see close-game minutes we would move on your bench with the evidence we have, so we "
-                   "put nothing on the table here.")
-        wc[1].markdown(f'<p class="small" style="margin-top:.4rem">{why}</p>', unsafe_allow_html=True)
+            why = "We don't see close-game minutes we would move on your bench with the evidence we have."
+        bits.append(f'<span class="small">{why}</span>')
         st.markdown(f'<div class="verdict">{lead}<br>{"<br>".join(bits)}</div>', unsafe_allow_html=True)
 
         # What if: move close-game minutes between two players of this team.
@@ -586,7 +587,8 @@ with tab_season:
         if giver == taker or gr.hl_min < 1:
             st.info("Pick two different players, and a first player who had close-game minutes to give.")
         else:
-            mv = st.slider("Close-game minutes to move (season total)", 0, int(gr.hl_min), int(gr.hl_min // 2))
+            safe = int(min(gr.hl_min, tr.hl_min))  # starts at the most we have evidence for (no more than doubling)
+            mv = st.slider("Close-game minutes to move (season total)", 0, int(gr.hl_min), safe)
             dw = wins_from(mv, tr.impact - gr.impact)
             sign = "more" if dw >= 0 else "fewer"
             st.markdown(f'<div class="verdict">Moving <b>{mv}</b> close-game minutes from <b>{giver}</b> '
@@ -617,27 +619,31 @@ with tab_season:
         donors = mine[mine.quadrant == RETHINK]
         d_imp = float((donors.impact * donors.hl_min).sum() / donors.hl_min.sum()) if donors.hl_min.sum() > 0 else None
         d_who = ", ".join(donors.sort_values("hl_min", ascending=False).player.head(2)) if d_imp is not None else ""
+        worth = lambda x: wins_from(min(x.hl_min, donors.hl_min.sum()), x.impact - d_imp)  # noqa: E731
         own = mine[mine.quadrant == PLAY_MORE].sort_values("impact", ascending=False)
         if own.empty:
             own = mine[mine.quadrant == KEEP].sort_values("impact", ascending=False)
         if d_imp is not None and not own.empty:
             st.subheader("Moves on your own bench")
             # Each move alone, capped at doubling the player's own close-game minutes; moves are not additive.
-            st.markdown('<div class="verdict">' + "<br>".join(
-                move_line(x, "Move up in close games:", min(x.hl_min, donors.hl_min.sum()), d_imp, d_who)
-                for x in own.head(3).itertuples() if x.hl_min >= 1) + '</div>', unsafe_allow_html=True)
-        tgt = g[(g.quadrant == PLAY_MORE) & (g.team != team)].sort_values("impact", ascending=False).head(5)
+            moves = [move_line(x, "Move up in close games:", min(x.hl_min, donors.hl_min.sum()), d_imp, d_who)
+                     for x in own.head(3).itertuples() if x.hl_min >= 1 and worth(x) >= 0.1]
+            st.markdown('<div class="verdict">' + ("<br>".join(moves) or
+                        "No move on your own bench is worth 0.1 wins or more.") + '</div>', unsafe_allow_html=True)
+        tgt = g[(g.quadrant == PLAY_MORE) & (g.team != team)].sort_values("impact", ascending=False)
+        if d_imp is not None:
+            tgt = tgt[[x.hl_min >= 1 and worth(x) >= 0.1 for x in tgt.itertuples()]].head(3)
         if d_imp is not None and not tgt.empty:
             st.subheader("Players to go after: underrated substitutes on other teams")
             st.markdown('<div class="verdict">' + "<br>".join(
                 move_line(x, "Target", min(x.hl_min, donors.hl_min.sum()), d_imp, d_who)
-                for x in tgt.itertuples() if x.hl_min >= 1) + '</div>', unsafe_allow_html=True)
+                for x in tgt.itertuples()) + '</div>', unsafe_allow_html=True)
             st.markdown('<p class="small">Each line on its own, not added together. Minutes are capped at what the '
                         'player already handled in close games (we never more than double them). Value is measured '
                         'against their current team, so it may not carry over exactly to yours.</p>',
                         unsafe_allow_html=True)
     else:
-        tgt = g[g.quadrant == PLAY_MORE].sort_values("impact", ascending=False).head(5)
+        tgt = g[g.quadrant == PLAY_MORE].sort_values("impact", ascending=False).head(3)
         if not tgt.empty:
             st.subheader("Underrated substitutes")
             st.markdown('<div class="verdict">' + "<br>".join(
@@ -650,7 +656,7 @@ with tab_season:
     st.header("Look closer at one of your players" if team else "Look closer at one player")
     order = pick_pool.sort_values("impact", ascending=False)
     labels_list = order.label.tolist()
-    rec_label = f"{rank.iloc[0].player} ({team})" if team and not rank.empty else None
+    rec_label = f"{game_pick} ({team})" if team and game_pick else None
     default = labels_list.index(rec_label) if rec_label in labels_list else 0
     pick = st.selectbox("Choose a substitute", order.label, index=default)
     row = g[g.label == pick].iloc[0]
@@ -663,13 +669,37 @@ with tab_season:
               KEEP: "your trust looks well placed." if ours else "the coach's trust looks well placed.",
               FINE: "a smaller, lower-pressure role looks right for now."}[row.quadrant]
     color = QUAD_COLORS[row.quadrant] if row.quadrant in (PLAY_MORE, RETHINK) else "#6f6e69"
+    # Player card (layout from Hazel's prototype): numbers, one strength, one weakness, label and evidence.
+    k = st.columns(3)
+    k[0].metric("Team does better by", f"{row.impact:+.1f}", help=HELP_IMPACT)
+    k[0].caption("points per quarter")
+    k[1].metric("Bench minutes", f"{row.minutes:,.0f}")
+    k[1].caption(f"over {row.games} games")
+    k[2].metric("Close-game minutes", f"{row.hl_min:,.0f}", help=HELP_TRUST)
+    k[2].caption(f"{row.trust:.0%} of their minutes (typical substitute: {cut:.0%})")
+    style, _, _ = load_extras()
+    srow = style[(style.team == row.team) & (style.player == row.player)]
+    if not srow.empty:
+        sr = srow.iloc[0]
+        sides = {"Offense": sr.for_q - sr.team_for_q, "Defense": sr.team_against_q - sr.against_q}
+        hi, lo = max(sides, key=sides.get), min(sides, key=sides.get)
+        strength = (f"{hi}: {sides[hi]:+.1f} team points per quarter vs other substitutes"
+                    if sides[hi] >= 0.5 else "No single strength stands out")
+        weakness = (f"{lo}: {sides[lo]:+.1f} team points per quarter vs other substitutes"
+                    if sides[lo] <= -0.5 else "No clear weakness")
+        sw = st.columns(2)
+        sw[0].markdown(f'<div class="verdict" style="border-left:4px solid {BLUE}"><b>Strength</b><br>{strength}'
+                       f'</div>', unsafe_allow_html=True)
+        sw[1].markdown(f'<div class="verdict" style="border-left:4px solid {ORANGE}"><b>Weakness</b><br>{weakness}'
+                       f'</div>', unsafe_allow_html=True)
+    tag = ("Solid evidence", BLUE) if ev.get((row.team, row.player), float("nan")) > 0 else ("Thin evidence", "#6f6e69")
     st.markdown(
-        f'<div class="verdict"><span class="tag" style="background:{color}">{row.quadrant}</span><br><br>'
+        f'<div class="verdict"><span class="tag" style="background:{color}">{row.quadrant}</span> '
+        f'<span class="tag" style="background:{tag[1]}">{tag[0]}</span><br>'
         f'With <b>{row.player}</b> on the court, {"your team" if ours else "the " + team_name} did '
-        f'<b>{abs(row.impact):.1f} points {better}</b> per quarter than in similar moments without them. '
-        f'{"You" if ours else "Their coach"} used them in close-game moments '
-        f'<b>{row.trust:.0%}</b> of the time, {usage} than the typical substitute ({cut:.0%}). '
-        f'Based on {row.minutes:,.0f} minutes over {row.games} games, {advice}</div>', unsafe_allow_html=True)
+        f'<b>{abs(row.impact):.1f} points {better}</b> per quarter than in similar moments without them, and '
+        f'{"you" if ours else "their coach"} used them in close games {usage} than the typical substitute: '
+        f'{advice}</div>', unsafe_allow_html=True)
 
     with st.expander(f"Where your team shot in close games with {row.player} on the court"):
         close_shot_map(row)
