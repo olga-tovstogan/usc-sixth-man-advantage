@@ -91,3 +91,18 @@ Older files (before 2025-26) log a sub as one `type=sub` row with the post-sub l
 | Share of close bench minutes to "rethink" subs | 0.24 | 0.13 | 0.03 / 0.17 / -0.12 |
 
 With 30 teams, r needs about 0.36 to be distinguishable from zero; none are, and the measures are noisy even within a season (about 10 reserves per team). So no team-level "this coach repeats the mistake" claim. What does recur is the league pattern: across all reserves, close-game trust barely tracks help in every season (r 0.08, 0.10, 0.07 for 2023-24, 2024-25, 2025-26; 385 reserves each). Not added to the dashboard.
+
+**What about a sub does carry over?** (`python -m src.carryover`; regular substitutes, >= 30 matched minutes in 5 games, and >= 30 close-game minutes next season; player matched by name across teams.) Correlation with next season's close-game impact (and with next season's headline impact):
+
+| Prior-season signal | 23-24 -> 24-25 (n 136) | 24-25 -> 25-26 (n 134) | 23-25 pooled -> 25-26 (n 150) |
+|---|---|---|---|
+| Headline impact | -0.02 (0.20) | -0.05 (0.07) | 0.07 (0.19) |
+| Lift, all minutes unweighted | -0.11 (0.16) | -0.06 (0.04) | 0.02 (0.12) |
+| Lift vs 3+ opposing starters | -0.02 (0.10) | -0.05 (-0.01) | -0.01 (0.03) |
+| Raw offense vs team | -0.07 (-0.06) | 0.01 (0.05) | 0.07 (0.14) |
+| Raw defense vs team | -0.06 (0.16) | 0.01 (0.03) | -0.08 (-0.05) |
+| Raw plus-minus vs team | -0.09 (0.06) | 0.02 (0.06) | -0.01 (0.07) |
+| Bench minutes (role size) | 0.03 (0.00) | -0.12 (-0.09) | -0.09 (-0.05) |
+| Close-game impact itself | -0.03 (-0.09) | -0.03 (0.03) | 0.13 (0.14) |
+
+None clears noise (about 0.17 needed at these n). Within a season, close-game impact repeats odd/even games at r 0.34 / 0.16 / 0.23 and headline impact at 0.34 / 0.30 / 0.33, so the signal is real but seasonal. No "players like him keep helping" claim; dashboard unchanged.
