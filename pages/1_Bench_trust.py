@@ -123,6 +123,45 @@ def how_to_use():
                 f"**2. How much do you trust them?** {HELP_TRUST}")
 
 
+@st.cache_data
+def load_shots():
+    path = ROOT / "shots.parquet"
+    return pd.read_parquet(path) if path.exists() else pd.DataFrame()
+
+
+def close_shot_map(row):
+    """Drill-down only (idea credited to Kirsten): the team's close-game shots with this reserve on court.
+
+    Close game = stakes 1.5+, as everywhere else. Context, not evidence: few shots per player, and our clutch
+    splits don't repeat (section 10 of 'How we know it holds up')."""
+    shots = load_shots()
+    if shots.empty:
+        st.caption("Shot locations are not available.")
+        return
+    close = shots[shots.leverage >= 1.5]
+    s = close[(close.reserve == row.player) & (close.team == row.team)]
+    league = close.made.mean()
+    m = st.columns(3)
+    m[0].metric("Close-game shots", f"{len(s):,}", help="All of the team's shots while this player was on the court")
+    m[1].metric("Made", f"{s.made.mean():.0%}" if len(s) else "n/a")
+    m[2].metric("League, same moments", f"{league:.0%}")
+    if len(s) < 50:
+        st.warning(f"Only {len(s)} shots: too few to read anything into the pattern.", icon=":material/info:")
+    if len(s):
+        dots = alt.Chart(s).mark_circle(size=32, opacity=0.65).encode(
+            x=alt.X("y_ft:Q", scale=alt.Scale(domain=[0, 50]), axis=None),
+            y=alt.Y("x_ft:Q", scale=alt.Scale(domain=[0, 47]), axis=None),
+            color=alt.Color("made:N", scale=alt.Scale(domain=[True, False], range=[ui.BLUE, ui.ORANGE]),
+                            legend=alt.Legend(orient="top", title=None, labelExpr="datum.value ? 'Made' : 'Missed'")),
+            tooltip=[alt.Tooltip("area_detail:N", title="Area"), alt.Tooltip("type:N", title="Shot")])
+        rim = alt.Chart(pd.DataFrame({"x": [25], "y": [5.25]})).mark_point(
+            shape="circle", size=300, color="#191919", filled=False).encode(x="x:Q", y="y:Q")
+        st.altair_chart((dots + rim).properties(height=380, width=405), width="content")
+    st.caption("2025-26, close-game moments only. These are the whole team's shots with this player on the court, "
+               "not only their own. Shot location is context for the film room, not part of the rating: "
+               "close-game splits don't repeat from one half of the season to the other.")
+
+
 def _read_json(name):
     try:
         return json.loads((ROOT / name).read_text())
@@ -929,6 +968,9 @@ with tab_season:
         f'{"You" if ours else "Their coach"} used them in close-game moments '
         f'<b>{row.trust:.0%}</b> of the time, {usage} than the typical substitute ({cut:.0%}). '
         f'Based on {row.minutes:,.0f} minutes over {row.games} games, {advice}</div>', unsafe_allow_html=True)
+
+    with st.expander(f"Where your team shot in close games with {row.player} on the court"):
+        close_shot_map(row)
 
     with st.expander("See every player in a table"):
         tbl = g.sort_values("impact", ascending=False)[["player", "team", "quadrant", "impact", "trust", "minutes", "games"]]
