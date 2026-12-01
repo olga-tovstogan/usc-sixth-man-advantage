@@ -78,7 +78,7 @@ Small gain. Switching the 2025-26 segments to the 10-season grid: leverage r = 0
 | 2024-25 -> 2025-26 | 125 | 0.17 | -0.07 | 30% (26%) | -0.4 (-2.0 to +1.3) |
 | 2023-24 -> 2024-25 | 139 | 0.16 | 0.13 | 30% (26%) | -1.5 (-3.1 to +0.1) |
 
-Across any team (players who moved pooled): r 0.03 and 0.13. The metric is an in-season tool (first half -> second half r 0.37); it does not carry across a summer, and labels should be rebuilt each season. Shown in the "How we know it holds up" tab, section 10b.
+Across any team (players who moved pooled): r 0.03 and 0.13. The metric is an in-season tool (first half -> second half r 0.37); it does not carry across a summer, and labels should be rebuilt each season. Section 10b of `docs/how_we_know_it_holds_up.md` (the tab was removed from the app on 2026-12-01).
 
 Older files (before 2025-26) log a sub as one `type=sub` row with the post-sub lineup already stamped, and have no `end of game` row or away/home team columns. `src.cleaning` keeps snapshots as the lineup record (sub rows carry the previous snapshot), `src.validation` logs the snapshot/sub-field mismatches as warnings for those seasons only, and `--allow-incomplete` quarantines games missing boundaries. Accepted: 2024-25 1,293 of 1,321 games, 2023-24 1,297; points and seconds conserve in every accepted game.
 

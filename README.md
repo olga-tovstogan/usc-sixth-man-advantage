@@ -13,7 +13,7 @@ The dashboard has two tabs that use this same number:
 - **During the Game** (for the coach): pick when in the game, the score and the opponent's lineup, and get one sentence on which substitute to send in, with a "solid" or "thin" evidence tag.
 - **After the Season** (for the general manager): a league map of impact vs. trust, with "play more" and "rethink" corners, the team's verdict, wins left on the bench, a what-if slider for moving close-game minutes, and a player drill-down.
 
-Two pop-ups explain the page: **How to use this dashboard** and **How we know this holds up** (data checks, method, uncertainty, backtest, limits).
+A pop-up explains the page (**How to use this dashboard**). The evidence (data checks, method, uncertainty, backtest, cross-season checks, limits) is in `docs/how_we_know_it_holds_up.md`; it was removed from the app on 2026-12-01.
 
 ## Data: 2025-26 only
 

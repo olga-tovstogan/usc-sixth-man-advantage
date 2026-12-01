@@ -1,0 +1,132 @@
+# How we know it holds up
+
+Reference copy of the dashboard tab of the same name, removed from the app on 2026-12-01 (navya). Content and numbers are exactly as the app rendered them from `deploy/2025-2026/navya/` at commit 6b7e3eb; the code that rendered it is in that commit (`pages/1_Bench_trust.py`, `holds_up()` and `proof_numbers()`). More detail: `docs/findings_navya.md`.
+
+## The proof in four numbers
+
+Our measure, built only from the first half of the season, predicted who would help in the second half (**r = 0.37**); the coaches' own close-game trust did not (**r = -0.05**).
+
+- **≈8.5 wins** second half of 2025-26, summed over 17 teams (≈0.5 per team) (90% range 4.6 to 13.3, moving only 642 close-game minutes; close game = stakes 1.5+ (at 2.0+ the range includes zero))
+
+- **+3.0** points per quarter: 'play more' vs 'rethink' subs in later close games (90% range +1.6 to +4.6, on games the labels never saw)
+
+- **2.7×** more close-game minutes still went to 'rethink' subs (second half of 2025-26)
+
+- **1,319** of 1,322 games rebuilt and verified (every point and second reconciles)
+
+#### 1. The data
+
+Only the official play-by-play supplied by the organizers. Everything you see is 2025-26; the earlier supplied seasons are used only for the cross-season checks in section 10b. No outside data. **1,319 of 1,322 games** pass every check; the other 3 are set aside rather than guessed at (lineups or game clocks that could not be rebuilt reliably).
+
+#### 2. Checks we run on every game
+
+- Every stretch of play has exactly 5 players per team (100%), and every game has 5 different starters per side (1,319 of 1,319).
+- Every substitution pairs a player leaving with a player entering (82,456 of 82,456), with no one swapped for themselves.
+- Every shooter, rebounder, free-throw shooter and player who lost the ball was actually on the court (100%).
+- Scores never go down (0 rows where they do).
+- Points and minutes add up exactly: rebuilding the game stretch by stretch reproduces every point and every second.
+- The chance of winning always rises with a bigger lead.
+
+#### 3. How the numbers are made
+
+- A player is compared with **their own team** in the **same situation** (same score gap, same time left, similar opponent lineup), using other games.
+- Results are **adjusted for how strong the opponent was**.
+- **Minutes that decide games count most**, using a win-probability model built from this season only. It predicts results well: accuracy score 0.164 against 0.247 for a guess that ignores the score and clock (lower is better), tested on 2025-26 games it did not learn from. We also trained it on the 10 earlier supplied seasons: accuracy improves only slightly (0.1638 to 0.1628; in the last 5 minutes of close games 0.1625 to 0.1615), and which moments count as high-stakes barely changes, so we kept the 2025-26 model.
+
+#### 4. How sure we are
+
+- **Patterns, not proof.** You choose who plays for reasons we can't see in the data (health, practice, matchups), so a player's number can reflect their teammates or opponents.
+- **Moderately stable.** A player's number in one half of the season loosely predicts the other half (correlation 0.33 on a 0-to-1 scale). Use a colored dot as a reason to pull the film, not as a final verdict.
+- **Likely ranges.** Each number comes with a 90% range from resampling whole games. Of 464 substitutes with enough minutes, **119** have a range entirely above or below zero (46 above, 73 below); for the rest we can't rule out "no effect".
+- **Small samples are pulled toward zero.** Players need at least 30 minutes over 5 games to appear, and low-minute numbers are shrunk toward zero (the amount of shrinking, 480 minutes, is the one that best predicted the second half of the season from the first).
+
+#### 5. How we tested it within 2025-26
+
+We split the 2025-26 season in two. Using only the first half, we sorted your substitutes into "play more" and "rethink". Then we checked the second half of the same season, which that sorting had never seen. No other seasons and no outside data were used.
+- **In close games, "play more" players helped their team** by about 1 point per quarter (12 minutes), and **"rethink" players hurt it** by about 2 points per quarter. That is a swing of about 3 points per quarter, very unlikely to be chance (our 90% range is +1.5 to +4.6).
+- **Coaches still gave the "rethink" group almost 3 times the close-game minutes** (2,712 against 986).
+- **Our first-half number predicted the second half; coaches' trust did not** (correlation 0.37 vs -0.05).
+- About 92% of a player's first-half number carried into the second half, so we shrink the wins estimates by that much.
+
+#### 5b. What closing the gap was worth, replayed on the second half
+
+Each team keeps its own first-half labels. In the second half (603 games), we move its "rethink" substitutes' close-game minutes to its own "play more" substitutes, **never more than doubling what those players actually played**. That is only 642 of the 2,712 close-game minutes coaches gave "rethink" players, across 17 teams.
+- Valued at the observed second-half gap (+3.0 points per quarter, 90% range +1.6 to +4.6), that is about **160 points, or ≈8.5 wins league-wide** (range 4.6 to 13.3).
+- Points become wins through the stakes of those minutes (close-game minutes average 2.0× a typical moment) and this season's points-to-wins rate (38 points ≈ 1 win).
+- Moving every "rethink" minute would be ≈36 wins, but that asks players to go far past minutes they have shown they can handle, so we don't headline it.
+- This is a replay of what the observed results imply, not a forecast: coaches may have had reasons (health, matchups) that the play-by-play doesn't show.
+
+#### 5c. Pace: does team speed change the answer?
+
+The headline is per quarter (12 minutes). Because each player is compared with **his own team in the same moments**, a fast team's baseline is already fast. We checked that directly with estimated possessions (shots - offensive rebounds + turnovers + 0.44 × free throws; about 95 per 48 minutes):
+- **Per 100 possessions instead of per quarter**, the ranking of 385 substitutes is unchanged (rank correlation 1.000; 100% keep the same help/hurt call).
+- **The trust gap holds in fast and slow games** (split at 95 possessions per 48): trust vs help 0.08 in fast games, 0.05 in slow games. Coaches' trust barely tracks help either way.
+- A substitute's fast-game and slow-game numbers agree about as well as two halves of the season do (0.33 across 340 players), so we see no separate "pace specialist" effect to recommend on.
+
+#### 6. Do "play more" players hold up with more minutes?
+
+In games where they played more than usual, "play more" players were still positive (+1.9 per quarter), and they held up no worse than substitutes in general (each group did +2.1 and +2.1 better in heavier games). Coaches play people more when things go well, so this can't tell us how anyone would do with far more minutes than they have had. The what-if slider warns past that point.
+
+#### 7. Why not just use plus-minus?
+
+Plus-minus (the team's score while a player is on the court, with no context) is the number in every box score. It disagrees with ours on whether a substitute helps or hurts for **145 of 385** substitutes.
+- **Predicting later games.** First-half plus-minus barely predicts our second-half number (0.03); our first-half number does (0.37).
+- **Close-game minutes.** Labeling "play more" and "rethink" players with plus-minus instead of our measure, the later close-game gap shrinks from +3.0 to +0.9 points per quarter, and its range includes zero.
+- **To be fair to plus-minus:** judged only by the raw score in later close-game minutes, both labelings do about the same (+1.2 vs +1.2), and neither first-half number predicts later raw plus-minus. Raw scores swing with teammates and opponents, which is exactly what our measure strips out.
+
+#### 8. Does it depend on our choices?
+
+We reran the main finding and the backtest with stricter and looser definitions of a close-game moment, and with higher minutes cutoffs.
+
+| Close-game moments | Minimum to appear | Trust vs help | Predicts later: ours vs coach trust | Later close-game gap (90% range) |
+|---|---|---|---|---|
+| Looser (stakes ≥ 1.25) | 30 min, 5 games | 0.05 | 0.37 vs -0.05 | +2.8 (+1.6 to +4.2) |
+| Looser (stakes ≥ 1.25) | 60 min, 10 games | 0.07 | 0.38 vs -0.04 | +2.3 (+0.9 to +3.4) |
+| Looser (stakes ≥ 1.25) | 120 min, 15 games | 0.10 | 0.40 vs -0.00 | +2.5 (+1.0 to +3.8) |
+| Ours (stakes ≥ 1.5) | 30 min, 5 games | 0.07 | 0.37 vs -0.05 | +3.0 (+1.5 to +4.6) |
+| Ours (stakes ≥ 1.5) | 60 min, 10 games | 0.09 | 0.38 vs -0.03 | +3.2 (+1.6 to +4.7) |
+| Ours (stakes ≥ 1.5) | 120 min, 15 games | 0.11 | 0.40 vs 0.01 | +3.0 (+1.4 to +4.7) |
+| Stricter (stakes ≥ 2.0) | 30 min, 5 games | 0.08 | 0.37 vs -0.01 | +1.8 (-1.4 to +4.6) |
+| Stricter (stakes ≥ 2.0) | 60 min, 10 games | 0.12 | 0.38 vs 0.01 | +2.0 (-1.3 to +5.0) |
+| Stricter (stakes ≥ 2.0) | 120 min, 15 games | 0.11 | 0.40 vs 0.04 | +0.6 (-2.2 to +3.9) |
+
+The main finding (trust barely tracks help) and the backtest (our number predicts later games, coach trust doesn't) hold everywhere. The close-game gap holds for our definition and the looser one; with the strictest definition there are too few later close-game minutes, and its range includes zero.
+
+#### 9. Other context we checked
+
+- **Teammate quality.** Adjusting each stretch for how good the four teammates were barely moves anything: rankings correlate 0.999 with ours, 3 of 385 players change group, and stability is unchanged (0.37 vs 0.37). Comparing each player with their own team in the same moments already handles most of it, so we kept the simpler number.
+- **Protecting a lead vs chasing one.** A player's gap between minutes when you're ahead and minutes when you're behind repeats moderately (0.27 across 260 substitutes), so During the Game lets you pick "We're ahead" or "We're behind". Across the league, benches do better when trailing (+1.7 per quarter) than when leading (-2.6).
+- **Tiring within a stretch.** We see no sign that substitutes fade the longer they stay on: minutes 4 or more into a stretch go +0.3 per quarter compared with earlier minutes (range -0.1 to +0.8). A typical bench stretch lasts 4 minutes.
+
+#### 10. What we tested and dropped
+
+These ideas sound useful but **do not repeat** from one half of the season to the other, so they are shown as context only, never as the headline:
+- **"Clutch" players** (better only in close games): correlation 0.03 across 213 substitutes.
+- **Better when entering unexpectedly** (foul trouble, opponent run): -0.05 across 295 substitutes.
+- **Fit with a specific starter**: 0.02 across 1,313 pairs.
+- **Compared with the player they replaced**: also repeats poorly, so it is not shown.
+
+#### 10b. Does it carry over to the next season?
+
+We rebuilt the two previous supplied seasons the same way and labeled each substitute on a whole season, then checked the next season (same player, same team):
+
+| Seasons | Substitutes | Predicts next season: ours | Coach trust | Same label next season | Next-season close-game gap, "play more" minus "rethink" (90% range) |
+|---|---|---|---|---|---|
+| 2024-25 to 2025-26 | 125 | 0.17 | -0.07 | 30% (26% by chance) | -0.4 (-2.0 to +1.3) |
+| 2023-24 to 2024-25 | 139 | 0.16 | 0.13 | 30% (26% by chance) | -1.5 (-3.1 to +0.1) |
+
+**It mostly does not.** Within a season, our number predicts later games (section 5); across seasons it barely does, labels repeat about as often as chance, and last season's "play more" group did no better in this season's close games. Roles, teammates and health change over a summer, and players who looked good regress toward average. So the dashboard is a **this-season tool**: use it to set rotations during the season it was built on, and rebuild it each season rather than carrying labels forward.
+
+**What does repeat is the problem itself.** In every season we rebuilt, coaches' close-game trust barely tracked who actually helped (correlation 0.08 in 2023-24, 0.10 in 2024-25, 0.07 in 2025-26, about 385 substitutes each). The players change; the blind spot doesn't. (We also checked whether specific teams repeat it year to year; they don't, reliably.)
+
+#### 11. Limits
+
+- Labels are for this season only: section 10b shows they don't carry over to the next season, so re-run the dashboard each season (and refresh it during the season).
+- Why a substitute came in (rest, timeout, foul trouble) is inferred from the play-by-play, not recorded.
+- No player-tracking or video data: we see who was on the court and the score, not how they played.
+- Pace uses estimated possessions (the play-by-play has no official count); section 5c shows the results don't depend on it.
+- Wins estimates turn points into wins with one league-wide rate fitted on this season's 30 teams (38 points of season margin ≈ 1 win), so treat them as rough sizes, not forecasts.
+
+#### Technical definitions (for your analytics staff)
+
+Data: official 2025-26 NBA play-by-play only. **Impact** = points of margin per 12 bench minutes above the same team's lineups in the same score, clock and opponent-starter situation from other games, adjusted for opponent strength, each minute weighted by win-probability leverage, and shrunk toward 0 with a 480-minute prior. **Trust** = share of a reserve's bench minutes in the top 12.5% highest-leverage moments (leverage ≥ 1.5). Minimum 30 matched minutes in 5 games. Quadrant split: impact 0 and the median trust share. **During the Game** uses the same opponent-adjusted, stakes-weighted lift through src.metrics.summarize, restricted to the chosen quarter band, score band and opponent-starter band: 480-minute prior, 90% game-bootstrap range, at least 15 matched minutes in 3 games. It differs from the season view only because it uses one moment's minutes.

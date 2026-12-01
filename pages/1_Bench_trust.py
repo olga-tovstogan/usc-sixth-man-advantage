@@ -133,7 +133,7 @@ def close_shot_map(row):
     """Drill-down only (idea credited to Kirsten): the team's close-game shots with this reserve on court.
 
     Close game = stakes 1.5+, as everywhere else. Context, not evidence: few shots per player, and our clutch
-    splits don't repeat (section 10 of 'How we know it holds up')."""
+    splits don't repeat (docs/how_we_know_it_holds_up.md, section 10)."""
     shots = load_shots()
     if shots.empty:
         st.caption("Shot locations are not available.")
@@ -186,267 +186,14 @@ def wins_from(minutes, gain_per_12):
     return minutes * gain_per_12 / 12 * CHK["close_leverage"] * CHK["wins_per_point"] * keep
 
 
-MS = _read_json("multi_season.json")
 
 
-def _wp_multi_season():
-    """One sentence: does training the win-probability model on earlier supplied seasons help?"""
-    models = MS.get("win_prob", {}).get("models", [])
-    one = models[0] if models else None  # 2025-26 cross-fit, the model the dashboard uses
-    ten = next((m for m in models[1:] if m["train_seasons"] == 10), None)
-    if not (one and ten):
-        return ""
-    return (f" We also trained it on the 10 earlier supplied seasons: accuracy improves only slightly "
-            f"({one['all']['brier']:.4f} to {ten['all']['brier']:.4f}; in the last 5 minutes of close games "
-            f"{one['close_late']['brier']:.4f} to {ten['close_late']['brier']:.4f}), and which moments count as "
-            f"high-stakes barely changes, so we kept the 2025-26 model.")
 
 
-def across_seasons():
-    """Section 10b: do this season's numbers and labels carry into the next season?"""
-    pairs = MS.get("season_to_season", {})
-    if not pairs:
-        return
-    name = lambda k: " to ".join(f"{s[:4]}-{s[-2:]}" for s in k.split(":"))
-    rows = "\n".join(
-        f"| {name(k)} | {v['same_team']['players']} | {v['same_team']['metric_vs_next']:.2f} | "
-        f"{v['same_team']['coach_trust_vs_next']:.2f} | {v['same_team']['same_label']:.0%} "
-        f"({v['same_team']['same_label_by_chance']:.0%} by chance) | "
-        f"{v['same_team']['play_more_next_close_rate'] - v['same_team']['rethink_next_close_rate']:+.1f} "
-        f"({v['same_team']['close_diff_lo']:+.1f} to {v['same_team']['close_diff_hi']:+.1f}) |"
-        for k, v in sorted(pairs.items(), reverse=True))
-    st.markdown("#### 10b. Does it carry over to the next season?")
-    st.markdown(
-        "We rebuilt the two previous supplied seasons the same way and labeled each substitute on a whole season, "
-        "then checked the next season (same player, same team):\n\n"
-        "| Seasons | Substitutes | Predicts next season: ours | Coach trust | Same label next season | "
-        "Next-season close-game gap, \"play more\" minus \"rethink\" (90% range) |\n|---|---|---|---|---|---|\n"
-        + rows + "\n\n"
-        "**It mostly does not.** Within a season, our number predicts later games (section 5); across seasons it "
-        "barely does, labels repeat about as often as chance, and last season's \"play more\" group did no better "
-        "in this season's close games. Roles, teammates and health change over a summer, and players who looked good "
-        "regress toward average. So the dashboard is a **this-season tool**: use it to set rotations during the "
-        "season it was built on, and rebuild it each season rather than carrying labels forward." + _league_pattern())
 
 
-def _league_pattern():
-    lg = MS.get("team_persistence", {}).get("league_trust_vs_help", {})
-    if not lg:
-        return ""
-    vals = ", ".join(f"{v['r']:.2f} in {k[:4]}-{k[-2:]}" for k, v in sorted(lg.items()))
-    return ("\n\n**What does repeat is the problem itself.** In every season we rebuilt, coaches' close-game trust "
-            f"barely tracked who actually helped (correlation {vals}, about "
-            f"{max(v['reserves'] for v in lg.values())} substitutes each). The players change; the blind spot doesn't. "
-            "(We also checked whether specific teams repeat it year to year; they don't, reliably.)")
 
 
-def holds_up():
-    v, vx, rel = _read_json("validation.json"), _read_json("validation_extra.json"), _read_json("reliability.json")
-    clutch, roles_t, wp = _read_json("clutch_test.json"), _read_json("role_tests.json"), _read_json("win_prob_eval.json")
-    trust_t = pd.read_csv(ROOT / "trust.csv") if (ROOT / "trust.csv").exists() else pd.DataFrame()
-    elig = trust_t[trust_t.eligible] if not trust_t.empty else trust_t
-    clear = int(((elig.leverage_lower > 0) | (elig.leverage_upper < 0)).sum()) if not elig.empty else None
-    above = int((elig.leverage_lower > 0).sum()) if not elig.empty else None
-    adj = next((x for x in rel.get("split_half", []) if x.get("note") == "opponent-adjusted"), {})
-    ho = wp.get("holdout", {})
-
-    st.markdown("#### 1. The data")
-    st.markdown(f"Only the official play-by-play supplied by the organizers. Everything you see is 2025-26; the earlier "
-                f"supplied seasons are used only for the cross-season checks in section 10b. No outside data. "
-                f"**{v.get('games_accepted', '?'):,} of {v.get('games_total', '?'):,} games** pass every check; "
-                f"the other {v.get('games_quarantined', '?')} are set aside rather than guessed at "
-                f"(lineups or game clocks that could not be rebuilt reliably).")
-
-    st.markdown("#### 2. Checks we run on every game")
-    st.markdown(
-        f"- Every stretch of play has exactly 5 players per team"
-        f"{' (100%)' if vx.get('segments_with_5_player_lineups') == 1.0 else ''}, and every game has 5 different "
-        f"starters per side ({vx.get('games_with_5_distinct_starters_each_side', '?'):,} of {vx.get('games', '?'):,}).\n"
-        f"- Every substitution pairs a player leaving with a player entering "
-        f"({vx.get('sub_pairs', 0):,} of {vx.get('sub_out_rows', 0):,}), with no one swapped for themselves.\n"
-        f"- Every shooter, rebounder, free-throw shooter and player who lost the ball was actually on the court "
-        f"({vx.get('acting_player_on_court_share', 0):.0%}).\n"
-        f"- Scores never go down ({vx.get('score_decrease_rows', '?')} rows where they do).\n"
-        f"- Points and minutes add up exactly: rebuilding the game stretch by stretch reproduces every point "
-        f"and every second{'' if v.get('accepted_points_conserved') and v.get('accepted_seconds_conserved') else ' (CHECK FAILED)'}.\n"
-        f"- The chance of winning always rises with a bigger lead"
-        f"{'' if vx.get('wp_monotone_in_margin') else ' (CHECK FAILED)'}.")
-
-    st.markdown("#### 3. How the numbers are made")
-    brier = (f" It predicts results well: accuracy score {ho['brier']:.3f} against {ho['baseline_brier_constant']:.3f} "
-             f"for a guess that ignores the score and clock (lower is better), tested on 2025-26 games it did not learn from." if ho else "")
-    st.markdown(
-        "- A player is compared with **their own team** in the **same situation** (same score gap, same time left, "
-        "similar opponent lineup), using other games.\n"
-        "- Results are **adjusted for how strong the opponent was**.\n"
-        "- **Minutes that decide games count most**, using a win-probability model built from this season only."
-        + brier + _wp_multi_season())
-
-    st.markdown("#### 4. How sure we are")
-    st.markdown(
-        "- **Patterns, not proof.** You choose who plays for reasons we can't see in the data (health, practice, "
-        "matchups), so a player's number can reflect their teammates or opponents.\n"
-        f"- **Moderately stable.** A player's number in one half of the season loosely predicts the other half "
-        f"(correlation {adj.get('pearson_r', 0.33):.2f} on a 0-to-1 scale). Use a colored dot as a reason to pull the "
-        "film, not as a final verdict.\n"
-        "- **Likely ranges.** Each number comes with a 90% range from resampling whole games. "
-        + (f"Of {len(elig):,} substitutes with enough minutes, **{clear}** have a range entirely above or below zero "
-           f"({above} above, {clear - above} below); for the rest we can't rule out \"no effect\".\n" if clear is not None else "\n")
-        + "- **Small samples are pulled toward zero.** Players need at least 30 minutes over 5 games to appear, and "
-        f"low-minute numbers are shrunk toward zero (the amount of shrinking, {rel.get('shrinkage', {}).get('best_prior_minutes', 480)} "
-        "minutes, is the one that best predicted the second half of the season from the first).")
-
-    if BT:
-        ratio = BT["rethink_h2_close_minutes"] / BT["play_more_h2_close_minutes"]
-        st.markdown("#### 5. How we tested it within 2025-26")
-        st.markdown(
-            "We split the 2025-26 season in two. Using only the first half, we sorted your substitutes into "
-            "\"play more\" and \"rethink\". Then we checked the second half of the same season, which that sorting "
-            "had never seen. No other seasons and no outside data were used.\n"
-            f"- **In close games, \"play more\" players helped their team** by about "
-            f"{abs(BT['play_more_h2_close_rate']):.0f} point per quarter (12 minutes), and **\"rethink\" players hurt it** "
-            f"by about {abs(BT['rethink_h2_close_rate']):.0f} points per quarter. That is a swing of about "
-            f"{BT['play_more_h2_close_rate'] - BT['rethink_h2_close_rate']:.0f} points per quarter, very unlikely to be "
-            f"chance (our 90% range is {BT['close_diff_lo']:+.1f} to {BT['close_diff_hi']:+.1f}).\n"
-            f"- **Coaches still gave the \"rethink\" group almost {ratio:.0f} times the close-game minutes** "
-            f"({BT['rethink_h2_close_minutes']:,.0f} against {BT['play_more_h2_close_minutes']:,.0f}).\n"
-            f"- **Our first-half number predicted the second half; coaches' trust did not** (correlation "
-            f"{BT['metric_vs_h2']:.2f} vs {BT['coach_trust_vs_h2']:.2f}).\n"
-            f"- About {BT['persistence_slope']:.0%} of a player's first-half number carried into the second half, so "
-            f"we shrink the wins estimates by that much.")
-    if DB:
-        st.markdown("#### 5b. What closing the gap was worth, replayed on the second half")
-        st.markdown(
-            f"Each team keeps its own first-half labels. In the second half ({DB['second_half_games']} games), we move "
-            f"its \"rethink\" substitutes' close-game minutes to its own \"play more\" substitutes, **never more than "
-            f"doubling what those players actually played**. That is only {DB['movable_close_minutes']:,.0f} of the "
-            f"{DB['rethink_close_minutes']:,.0f} close-game minutes coaches gave \"rethink\" players, across "
-            f"{DB['teams_with_a_move']} teams.\n"
-            f"- Valued at the observed second-half gap ({DB['gap_per_12']:+.1f} points per quarter, 90% range "
-            f"{DB['gap_lo']:+.1f} to {DB['gap_hi']:+.1f}), that is about **{DB['points']:,.0f} points, or "
-            f"≈{DB['wins']:.1f} wins league-wide** (range {DB['wins_lo']:.1f} to {DB['wins_hi']:.1f}).\n"
-            f"- Points become wins through the stakes of those minutes (close-game minutes average "
-            f"{DB['close_leverage']:.1f}× a typical moment) and this season's points-to-wins rate "
-            f"({1 / DB['wins_per_point']:.0f} points ≈ 1 win).\n"
-            f"- Moving every \"rethink\" minute would be ≈{DB['wins_if_all_rethink_minutes_moved']:.0f} wins, but "
-            f"that asks players to go far past minutes they have shown they can handle, so we don't headline it.\n"
-            f"- This is a replay of what the observed results imply, not a forecast: coaches may have had reasons "
-            f"(health, matchups) that the play-by-play doesn't show.")
-    if PACE:
-        st.markdown("#### 5c. Pace: does team speed change the answer?")
-        sp = PACE["split"]
-        st.markdown(
-            f"The headline is per quarter (12 minutes). Because each player is compared with **his own team in "
-            f"the same moments**, a fast team's baseline is already fast. We checked that directly with estimated "
-            f"possessions (shots - offensive rebounds + turnovers + 0.44 × free throws; about "
-            f"{PACE['possessions_per_minute'] * 48:.0f} per 48 minutes):\n"
-            f"- **Per 100 possessions instead of per quarter**, the ranking of {PACE['reserves']} substitutes is "
-            f"unchanged (rank correlation {PACE['rank_corr_per12_vs_per100']:.3f}; "
-            f"{PACE['same_help_or_hurt_share']:.0%} keep the same help/hurt call).\n"
-            f"- **The trust gap holds in fast and slow games** (split at {PACE['median_game_pace']:.0f} possessions "
-            f"per 48): trust vs help {sp['fast']['trust_vs_impact_r']:.2f} in fast games, "
-            f"{sp['slow']['trust_vs_impact_r']:.2f} in slow games. Coaches' trust barely tracks help either way.\n"
-            f"- A substitute's fast-game and slow-game numbers agree about as well as two halves of the season do "
-            f"({PACE['fast_vs_slow_impact_r']:.2f} across {PACE['fast_slow_reserves']} players), so we see no separate "
-            f"\"pace specialist\" effect to recommend on.")
-    if LOAD.get("play_more"):
-        pm, al = LOAD["play_more"], LOAD["all"]
-        st.markdown("#### 6. Do \"play more\" players hold up with more minutes?")
-        st.markdown(
-            f"In games where they played more than usual, \"play more\" players were still positive "
-            f"({pm['heavy_rate']:+.1f} per quarter), and they held up no worse than substitutes in general (each group "
-            f"did {pm['heavy_rate'] - pm['light_rate']:+.1f} and {al['heavy_rate'] - al['light_rate']:+.1f} better "
-            f"in heavier games). Coaches play people more when things go well, so this can't tell us how anyone "
-            f"would do with far more minutes than they have had. The what-if slider warns past that point.")
-
-    bs, rob = CHK.get("box_score"), CHK.get("robustness")
-    if bs:
-        st.markdown("#### 7. Why not just use plus-minus?")
-        st.markdown(
-            f"Plus-minus (the team's score while a player is on the court, with no context) is the number in every "
-            f"box score. It disagrees with ours on whether a substitute helps or hurts for "
-            f"**{bs['season_sign_disagree']} of {bs['season_players']}** substitutes.\n"
-            f"- **Predicting later games.** First-half plus-minus barely predicts our second-half number "
-            f"({bs['pm_predicts_ours']:.2f}); our first-half number does ({bs['ours_predicts_ours']:.2f}).\n"
-            f"- **Close-game minutes.** Labeling \"play more\" and \"rethink\" players with plus-minus instead of "
-            f"our measure, the later close-game gap shrinks from {bs['ours_close_gap']:+.1f} to "
-            f"{bs['pm_close_gap']:+.1f} points per quarter, and its range includes zero.\n"
-            f"- **To be fair to plus-minus:** judged only by the raw score in later close-game minutes, both "
-            f"labelings do about the same ({bs['ours_close_gap_raw_outcome']:+.1f} vs "
-            f"{bs['pm_close_gap_raw_outcome']:+.1f}), and neither first-half number predicts later raw plus-minus. "
-            f"Raw scores swing with teammates and opponents, which is exactly what our measure strips out.")
-    if rob:
-        st.markdown("#### 8. Does it depend on our choices?")
-        rows = "\n".join(
-            f"| {'Looser' if x['close_threshold'] == 1.25 else 'Ours' if x['close_threshold'] == 1.5 else 'Stricter'} "
-            f"(stakes ≥ {x['close_threshold']}) | {x['min_minutes']} min, {x['min_games']} games | {x['trust_impact_corr']:.2f} | "
-            f"{x['metric_vs_h2']:.2f} vs {x['coach_trust_vs_h2']:.2f} | {x['close_gap']:+.1f} "
-            f"({x['close_gap_lo']:+.1f} to {x['close_gap_hi']:+.1f}) |" for x in rob)
-        st.markdown(
-            "We reran the main finding and the backtest with stricter and looser definitions of a close-game "
-            "moment, and with higher minutes cutoffs.\n\n"
-            "| Close-game moments | Minimum to appear | Trust vs help | Predicts later: ours vs coach trust | "
-            "Later close-game gap (90% range) |\n|---|---|---|---|---|\n" + rows + "\n\n"
-            "The main finding (trust barely tracks help) and the backtest (our number predicts later games, coach "
-            "trust doesn't) hold everywhere. The close-game gap holds for our definition and the looser one; with "
-            "the strictest definition there are too few later close-game minutes, and its range includes zero.")
-    tm, ab, fat = CHK.get("teammates"), CHK.get("ahead_behind"), CHK.get("fatigue")
-    if tm and ab and fat:
-        st.markdown("#### 9. Other context we checked")
-        st.markdown(
-            f"- **Teammate quality.** Adjusting each stretch for how good the four teammates were barely moves "
-            f"anything: rankings correlate {tm['rank_corr']:.3f} with ours, {tm['quadrant_changes']} of "
-            f"{tm['players']} players change group, and stability is unchanged ({tm['split_half_r_tq']:.2f} vs "
-            f"{tm['split_half_r']:.2f}). Comparing each player with their own team in the same moments already "
-            f"handles most of it, so we kept the simpler number.\n"
-            f"- **Protecting a lead vs chasing one.** A player's gap between minutes when you're ahead and "
-            f"minutes when you're behind repeats moderately ({ab['gap_half_r']:.2f} across {ab['players']} "
-            f"substitutes), so During the Game lets you pick \"We're ahead\" or \"We're behind\". Across the league, "
-            f"benches do better when trailing ({ab['behind_rate']:+.1f} per quarter) than when leading "
-            f"({ab['ahead_rate']:+.1f}).\n"
-            f"- **Tiring within a stretch.** We see no sign that substitutes fade the longer they stay on: minutes "
-            f"4 or more into a stretch go {fat['late_minus_early']:+.1f} per quarter compared with earlier minutes "
-            f"(range {fat['ci'][0]:+.1f} to {fat['ci'][1]:+.1f}). A typical bench stretch lasts "
-            f"{fat['median_stint']:.0f} minutes.")
-
-    st.markdown("#### 10. What we tested and dropped")
-    st.markdown(
-        f"These ideas sound useful but **do not repeat** from one half of the season to the other, so they are shown "
-        f"as context only, never as the headline:\n"
-        f"- **\"Clutch\" players** (better only in close games): correlation {clutch.get('clutch_gap_half_r', 0):.2f} "
-        f"across {clutch.get('reserves', '?')} substitutes.\n"
-        f"- **Better when entering unexpectedly** (foul trouble, opponent run): "
-        f"{roles_t.get('entry_split', {}).get('unplanned_gap_half_r', 0):.2f} across "
-        f"{roles_t.get('entry_split', {}).get('reserves', '?')} substitutes.\n"
-        f"- **Fit with a specific starter**: {roles_t.get('lineup_fit', {}).get('fit_half_r', 0):.2f} across "
-        f"{roles_t.get('lineup_fit', {}).get('pairs', 0):,} pairs.\n"
-        "- **Compared with the player they replaced**: also repeats poorly, so it is not shown.")
-
-    across_seasons()
-
-    st.markdown("#### 11. Limits")
-    st.markdown(
-        "- Labels are for this season only: section 10b shows they don't carry over to the next season, so "
-        "re-run the dashboard each season (and refresh it during the season).\n"
-        "- Why a substitute came in (rest, timeout, foul trouble) is inferred from the play-by-play, not recorded.\n"
-        "- No player-tracking or video data: we see who was on the court and the score, not how they played.\n"
-        "- Pace uses estimated possessions (the play-by-play has no official count); section 5c shows the results "
-        "don't depend on it.\n"
-        "- Wins estimates turn points into wins with one league-wide rate fitted on this season's 30 teams "
-        f"({1 / CHK['wins_per_point']:.0f} points of season margin ≈ 1 win), so treat them as rough sizes, not "
-        "forecasts." if CHK else "")
-
-    with st.expander("Technical definitions (for your analytics staff)"):
-        st.markdown(
-            "Data: official 2025-26 NBA play-by-play only. **Impact** = points of margin per 12 bench minutes above "
-            "the same team's lineups in the same score, clock and opponent-starter situation from other games, "
-            "adjusted for opponent strength, each minute weighted by win-probability leverage, and shrunk toward 0 "
-            "with a 480-minute prior. **Trust** = share of a reserve's bench minutes in the top 12.5% "
-            "highest-leverage moments (leverage ≥ 1.5). Minimum 30 matched minutes in 5 games. Quadrant split: "
-            "impact 0 and the median trust share. **During the Game** uses the same opponent-adjusted, stakes-weighted "
-            "lift through src.metrics.summarize, restricted to the chosen quarter band, score band and "
-            "opponent-starter band: 480-minute prior, 90% game-bootstrap range, at least 15 matched minutes in 3 "
-            "games. It differs from the season view only because it uses one moment's minutes.")
 
 
 DV = _read_json("decision_value.json")
@@ -465,27 +212,6 @@ ui.hero("USC Sports Analytics · Sixth Man Advantage · NBA 2025-26 play-by-play
         "When games get close, coaches hand the bench minutes to the wrong substitutes.")
 
 
-def proof_numbers():
-    """The proof in four numbers; lives in the 'How we know it holds up' tab, not on top."""
-    if not (BT and DB):
-        return
-    st.markdown(f"Our measure, built only from the first half of the season, predicted who would help in the "
-                f"second half (**r = {BT['metric_vs_h2']:.2f}**); the coaches' own close-game trust did not "
-                f"(**r = {BT['coach_trust_vs_h2']:.2f}**).")
-    per_team = DB['wins'] / max(DB['teams_with_a_move'], 1)
-    ui.kpis([
-        (f"≈{DB['wins']:.1f} wins", f"second half of 2025-26, summed over {DB['teams_with_a_move']} teams "
-                                    f"(≈{per_team:.1f} per team)",
-         f"90% range {DB['wins_lo']:.1f} to {DB['wins_hi']:.1f}, moving only {DB['movable_close_minutes']:,.0f} "
-         f"close-game minutes; close game = stakes 1.5+ (at 2.0+ the range includes zero)",
-         ui.CARDINAL),
-        (f"{DB['gap_per_12']:+.1f}", "points per quarter: 'play more' vs 'rethink' subs in later close games",
-         f"90% range {DB['gap_lo']:+.1f} to {DB['gap_hi']:+.1f}, on games the labels never saw", ui.BLUE),
-        (f"{BT['rethink_h2_close_minutes'] / BT['play_more_h2_close_minutes']:.1f}×",
-         "more close-game minutes still went to 'rethink' subs", "second half of 2025-26", ui.ORANGE),
-        (f"{VAL.get('games_accepted', 0):,}", f"of {VAL.get('games_total', 0):,} games rebuilt and verified",
-         "every point and second reconciles", ui.NAVY),
-    ])
 
 @st.cache_data
 def season_labels():
@@ -549,7 +275,7 @@ if team:
     else:
         ui.kpis([("≈0 wins", f"lost to the Bench Trust Gap this season · {TEAMS.get(team, team)}",
                   "We don't see close-game minutes we would move on your bench with the evidence we have", ui.NAVY)])
-tab_game, tab_season, tab_proof = st.tabs(["During the game", "After the season", "How we know it holds up"])
+tab_game, tab_season = st.tabs(["During the game", "After the season"])
 
 # ---------- Tab 1: During the Game ----------
 with tab_game:
@@ -980,10 +706,3 @@ with tab_season:
                                          "games": "Games"}).style.format(
             {"Team does better by (points per quarter)": "{:+.1f}", "Share of minutes in close-game moments": "{:.0%}",
              "Minutes": "{:,.0f}"}), hide_index=True, width="stretch")
-
-
-# ---------- Tab 3: How we know it holds up ----------
-with tab_proof:
-    st.markdown('<div class="section-tag">For the analytics staff and the judges</div>', unsafe_allow_html=True)
-    proof_numbers()
-    holds_up()
