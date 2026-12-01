@@ -285,8 +285,18 @@ def pregame(team_):
     return out
 
 
+@st.cache_data
+def entry_table(reason):
+    """Per team: bench minutes after one kind of entry, and the team's points per quarter vs similar moments
+    (same shrunk, leverage-weighted measure as everywhere else)."""
+    d = ex[ex.entry_reason == reason]
+    t = d.groupby("team").agg(minutes=("minutes", "sum"), le=("le", "sum"), lm=("lm", "sum"))
+    t["pq"] = 12 * t["le"] / (t["lm"] + PRIOR)
+    return t
+
+
 tc = st.columns([1.3, 2.7], vertical_alignment="bottom")
-team = tc[0].selectbox("Your team", team_list, index=team_list.index(qp_team) if qp_team in team_list else None,
+team = tc[0].selectbox("Your team", team_list, index=team_list.index(qp_team if qp_team in team_list else "BOS"),
                        placeholder="Choose a team", format_func=lambda t: f"{TEAMS.get(t, t)} ({t})")
 with tc[1].container(horizontal=True):
     if st.button("How to use this dashboard", icon=":material/help:"):
@@ -314,7 +324,7 @@ with tab_game:
            "Their bench (0–2 starters)": ["0–2 starters"]}
     with st.container(border=True):
         m = st.columns([1.2, 1.2, 1.1])
-        minutes_left = m[0].slider("Minutes left in the game", 0.5, 48.0, 6.0, 0.5,
+        minutes_left = m[0].slider("Minutes left in the game", 0.5, 48.0, 9.0, 0.5,
                                    help="Regulation clock. Overtime: use the minutes left in overtime.")
         margin = m[1].slider("Score (your team minus theirs)", -20, 20, -4, 1,
                              help="Negative = you are behind.")
@@ -383,12 +393,11 @@ with tab_game:
                 game_pick = best.player
                 solid = bool(best.leverage_lower > 0)
                 headline = f"Best fit: {best.player}"
-                if best.player != used.player:
-                    versus, gap = used.player, best.leverage_lift - used.leverage_lift
-                else:
-                    nxt = rank[rank.player != best.player]
-                    versus, gap = (nxt.iloc[0].player, best.leverage_lift - nxt.iloc[0].leverage_lift) \
-                        if not nxt.empty else (None, 0.0)
+                # Compare with the most-used substitute if the pick beats them, else the next one below the pick,
+                # so the win-chance number never reads negative for the player we recommend.
+                below = rank[rank.leverage_lift < best.leverage_lift]
+                vs = used if used.player in set(below.player) else below.iloc[0] if not below.empty else None
+                versus, gap = (vs.player, best.leverage_lift - vs.leverage_lift) if vs is not None else (None, 0.0)
                 style, _, _ = load_extras()
                 srow = style[(style.team == team) & (style.player == best.player)]
                 lean = ""
@@ -422,6 +431,20 @@ with tab_game:
                     for x in others.itertuples()) + '</p>', unsafe_allow_html=True)
         elif team and moments is not None:
             st.info("Not enough bench minutes for this team to compare substitutes. Try another team.")
+        if team:
+            # Runs and timeouts: how this team's subs have done when sent in during a run or after a timeout.
+            bits = []
+            for reason, what in (("opponent_run", "during the other team's run"), ("timeout", "out of a timeout")):
+                t = entry_table(reason)
+                if team in t.index:
+                    pq, lg = t.loc[team, "pq"], t.pq.median()
+                    col = ORANGE if pq <= -0.5 else BLUE if pq >= 0.5 else INK2
+                    bits.append(f'subs sent in {what}: <b style="color:{col}">{pq:+.1f}</b> per quarter '
+                                f'(typical team {lg:+.1f})')
+            if bits:
+                st.markdown('<p><b>Runs and timeouts.</b> Your ' + "; ".join(bits) + '. Below zero means your '
+                            'team did worse than in similar moments, so think twice before a change there.</p>',
+                            unsafe_allow_html=True)
 
 
 # ---------- Tab 2: Pregame card ----------
@@ -598,6 +621,22 @@ with tab_season:
                 st.warning(f"This more than doubles {taker}'s close-game minutes ({tr.hl_min:,.0f} this season). "
                            "We have no evidence on how players hold up past what they've actually played, so treat "
                            "this as optimistic.")
+
+        # Foul trouble: what the substitutes sent in for a starter in foul trouble cost (or gained) this season.
+        ft = entry_table("foul_trouble")
+        if team in ft.index and recent == "Whole season":
+            m_ft, pq = ft.loc[team, "minutes"], ft.loc[team, "pq"]
+            w = pq * m_ft / 12 * CHK.get("wins_per_point", float("nan"))
+            rank_ft = int((ft.pq > pq).sum()) + 1
+            advice = ("Your bench gives a lot back here, so consider leaving a starter with fouls in longer."
+                      if pq <= -0.5 else "Your bench holds up here, so sitting a starter with fouls costs little."
+                      if pq >= 0 else "A small cost: sitting a starter with fouls is a close call for your bench.")
+            st.subheader("What foul trouble costs you")
+            st.markdown(
+                f'<div class="verdict">When a starter sat with foul trouble, your substitutes played '
+                f'<b>{m_ft:,.0f} minutes</b>. Your team did <b>{pq:+.1f} points per quarter</b> vs similar moments '
+                f'(typical team {ft.pq.median():+.1f}; you rank {rank_ft} of {len(ft)}). Over the season that is about '
+                f'<b>{w:+.1f} wins</b>. {advice}</div>', unsafe_allow_html=True)
 
         pick_pool = g[g.team == team]
     else:
