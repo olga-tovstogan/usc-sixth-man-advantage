@@ -43,8 +43,9 @@ def export(season="2025-2026", processed_root="data/processed", deploy_root="dep
                  "validation_extra.json", "reliability.json", "validation.json"]:
         if (src / name).exists():
             shutil.copy2(src / name, dst / name)
-    if (Path(processed_root) / "win_prob_eval.json").exists():  # season-level win-probability accuracy
-        shutil.copy2(Path(processed_root) / "win_prob_eval.json", dst / "win_prob_eval.json")
+    for name in ["win_prob_eval.json", "multi_season.json"]:  # season-level win-prob accuracy; cross-season checks
+        if (Path(processed_root) / name).exists():
+            shutil.copy2(Path(processed_root) / name, dst / name)
     # how often each player came off the bench (starters returning from rest are not reserves)
     seg = pd.read_csv(src / "segments.csv", usecols=["team", "game_id", "lineup", "bench_players"], dtype={"game_id": str})
     played = seg.assign(p=seg.lineup.map(json.loads)).explode("p").drop_duplicates(["team", "game_id", "p"])

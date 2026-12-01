@@ -147,6 +147,49 @@ def wins_from(minutes, gain_per_12):
     return minutes * gain_per_12 / 12 * CHK["close_leverage"] * CHK["wins_per_point"] * keep
 
 
+MS = _read_json("multi_season.json")
+
+
+def _wp_multi_season():
+    """One sentence: does training the win-probability model on earlier supplied seasons help?"""
+    models = MS.get("win_prob", {}).get("models", [])
+    one = models[0] if models else None  # 2025-26 cross-fit, the model the dashboard uses
+    ten = next((m for m in models[1:] if m["train_seasons"] == 10), None)
+    if not (one and ten):
+        return ""
+    return (f" We also trained it on the 10 earlier supplied seasons: accuracy improves only slightly "
+            f"({one['all']['brier']:.4f} to {ten['all']['brier']:.4f}; in the last 5 minutes of close games "
+            f"{one['close_late']['brier']:.4f} to {ten['close_late']['brier']:.4f}), and which moments count as "
+            f"high-stakes barely changes, so we kept the 2025-26 model.")
+
+
+def across_seasons():
+    """Section 10b: do this season's numbers and labels carry into the next season?"""
+    pairs = MS.get("season_to_season", {})
+    if not pairs:
+        return
+    name = lambda k: " to ".join(f"{s[:4]}-{s[-2:]}" for s in k.split(":"))
+    rows = "\n".join(
+        f"| {name(k)} | {v['same_team']['players']} | {v['same_team']['metric_vs_next']:.2f} | "
+        f"{v['same_team']['coach_trust_vs_next']:.2f} | {v['same_team']['same_label']:.0%} "
+        f"({v['same_team']['same_label_by_chance']:.0%} by chance) | "
+        f"{v['same_team']['play_more_next_close_rate'] - v['same_team']['rethink_next_close_rate']:+.1f} "
+        f"({v['same_team']['close_diff_lo']:+.1f} to {v['same_team']['close_diff_hi']:+.1f}) |"
+        for k, v in sorted(pairs.items(), reverse=True))
+    st.markdown("#### 10b. Does it carry over to the next season?")
+    st.markdown(
+        "We rebuilt the two previous supplied seasons the same way and labeled each substitute on a whole season, "
+        "then checked the next season (same player, same team):\n\n"
+        "| Seasons | Substitutes | Predicts next season: ours | Coach trust | Same label next season | "
+        "Next-season close-game gap, \"play more\" minus \"rethink\" (90% range) |\n|---|---|---|---|---|---|\n"
+        + rows + "\n\n"
+        "**It mostly does not.** Within a season, our number predicts later games (section 5); across seasons it "
+        "barely does, labels repeat about as often as chance, and last season's \"play more\" group did no better "
+        "in this season's close games. Roles, teammates and health change over a summer, and players who looked good "
+        "regress toward average. So the dashboard is a **this-season tool**: use it to set rotations during the "
+        "season it was built on, and rebuild it each season rather than carrying labels forward.")
+
+
 def holds_up():
     v, vx, rel = _read_json("validation.json"), _read_json("validation_extra.json"), _read_json("reliability.json")
     clutch, roles_t, wp = _read_json("clutch_test.json"), _read_json("role_tests.json"), _read_json("win_prob_eval.json")
@@ -158,7 +201,8 @@ def holds_up():
     ho = wp.get("holdout", {})
 
     st.markdown("#### 1. The data")
-    st.markdown(f"Only the official play-by-play for one season, 2025-26. No outside data. "
+    st.markdown(f"Only the official play-by-play supplied by the organizers. Everything you see is 2025-26; the earlier "
+                f"supplied seasons are used only for the cross-season checks in section 10b. No outside data. "
                 f"**{v.get('games_accepted', '?'):,} of {v.get('games_total', '?'):,} games** pass every check; "
                 f"the other {v.get('games_quarantined', '?')} are set aside rather than guessed at "
                 f"(lineups or game clocks that could not be rebuilt reliably).")
@@ -186,7 +230,7 @@ def holds_up():
         "similar opponent lineup), using other games.\n"
         "- Results are **adjusted for how strong the opponent was**.\n"
         "- **Minutes that decide games count most**, using a win-probability model built from this season only."
-        + brier)
+        + brier + _wp_multi_season())
 
     st.markdown("#### 4. How sure we are")
     st.markdown(
@@ -204,7 +248,7 @@ def holds_up():
 
     if BT:
         ratio = BT["rethink_h2_close_minutes"] / BT["play_more_h2_close_minutes"]
-        st.markdown("#### 5. How we tested it (still one season only)")
+        st.markdown("#### 5. How we tested it within 2025-26")
         st.markdown(
             "We split the 2025-26 season in two. Using only the first half, we sorted your substitutes into "
             "\"play more\" and \"rethink\". Then we checked the second half of the same season, which that sorting "
@@ -328,9 +372,12 @@ def holds_up():
         f"{roles_t.get('lineup_fit', {}).get('pairs', 0):,} pairs.\n"
         "- **Compared with the player they replaced**: also repeats poorly, so it is not shown.")
 
+    across_seasons()
+
     st.markdown("#### 11. Limits")
     st.markdown(
-        "- One season only, so some players have few minutes.\n"
+        "- Labels are for this season only: section 10b shows they don't carry over to the next season, so "
+        "re-run the dashboard each season (and refresh it during the season).\n"
         "- Why a substitute came in (rest, timeout, foul trouble) is inferred from the play-by-play, not recorded.\n"
         "- No player-tracking or video data: we see who was on the court and the score, not how they played.\n"
         "- Pace uses estimated possessions (the play-by-play has no official count); section 5c shows the results "

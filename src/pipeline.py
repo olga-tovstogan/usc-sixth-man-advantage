@@ -20,7 +20,8 @@ def write_json(path, value):
     path.write_text(json.dumps(value, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
-def run_pipeline(season="2025-2026", raw_root="data/raw", processed_root="data/processed", inventory=False):
+def run_pipeline(season="2025-2026", raw_root="data/raw", processed_root="data/processed", inventory=False,
+                 allow_incomplete=False):
     source = season_path(season, raw_root)
     output = Path(processed_root) / season
     output.mkdir(parents=True, exist_ok=True)
@@ -37,7 +38,8 @@ def run_pipeline(season="2025-2026", raw_root="data/raw", processed_root="data/p
     write_json(output / "profile.json", profile)
     write_json(output / "coverage.json", coverage)
     quarantine.to_csv(output / "quarantine.csv", index=False)
-    if not coverage["internally_complete"]:
+    # allow_incomplete: comparison seasons only; games missing boundaries are quarantined like any other
+    if not coverage["internally_complete"] and not allow_incomplete:
         write_json(output / "validation.json", validation)
         raise ValueError("Supplied season failed internal game-boundary coverage; inspect coverage.json before choosing another season")
     accepted = frame.loc[~frame.game_id.isin(set(quarantine.game_id))]
@@ -118,5 +120,7 @@ if __name__ == "__main__":
     parser.add_argument("--raw-root", default="data/raw")
     parser.add_argument("--processed-root", default="data/processed")
     parser.add_argument("--inventory", action="store_true", help="Also profile widths/row counts of all supplied CSVs")
+    parser.add_argument("--allow-incomplete", action="store_true",
+                        help="Comparison seasons: quarantine games missing boundaries instead of stopping")
     args = parser.parse_args()
-    run_pipeline(args.season, args.raw_root, args.processed_root, args.inventory)
+    run_pipeline(args.season, args.raw_root, args.processed_root, args.inventory, args.allow_incomplete)

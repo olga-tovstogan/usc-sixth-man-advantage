@@ -7,6 +7,9 @@ import pandas as pd
 from src.cleaning import LINEUP_A, LINEUP_H
 
 
+LEGACY_SNAPSHOT_CODES = {"substitution_snapshot_disagreement", "unannounced_lineup_change"}
+
+
 def lineups(row):
     a = tuple(getattr(row, col) for col in LINEUP_A)
     h = tuple(getattr(row, col) for col in LINEUP_H)
@@ -32,6 +35,11 @@ def validate_events(frame, season=""):
         first, last = rows[0], rows[-1]
 
         def issue(row, code, detail):
+            # legacy (pre-2025-26) files: lineup snapshots, not sub fields, are the lineup record
+            # (see src.cleaning); score/time conservation in reconstruction still guards every game
+            if code in LEGACY_SNAPSHOT_CODES and getattr(row, "legacy", False):
+                warnings["legacy_" + code] += 1
+                return
             issues.append({"game_id": game_id, "source_row": int(row.source_row),
                            "code": code, "detail": detail})
 
@@ -55,7 +63,10 @@ def validate_events(frame, season=""):
             issue(first, "ambiguous_team_identity", "Home/away team identity unavailable or inconsistent")
         opening = (first.period == 1 and first.remaining_seconds == 720 and first.event_type == "start of period"
                    and first.away_score == first.home_score == 0)
-        terminal = last.event_type == "end of game" and last.remaining_seconds == 0 and last.period >= 4
+        legacy = bool(first.legacy) if hasattr(first, "legacy") else False
+        # legacy files end on "end of period" (no "end of game" row)
+        terminal = (last.event_type in ({"end of game", "end of period"} if legacy else {"end of game"})
+                    and last.remaining_seconds == 0 and last.period >= 4)
         periods = sorted(game.period.unique())
         period_ok = periods == list(range(1, int(max(periods)) + 1)) and max(periods) >= 4
         for period, group in game.groupby("period", sort=False):

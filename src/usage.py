@@ -47,6 +47,7 @@ def shot_map(frame, segments, players):
     Coordinates folded onto one half court: x = feet from baseline (0-47),
     y = feet across (0-50). Source x/y are 0-100 percentages of the full court.
     """
+    frame = frame.assign(area_detail=frame["area_detail"]) if "area_detail" in frame else frame.assign(area_detail="")  # absent before 2025-26
     shots = frame.loc[frame.event_type.isin(["shot", "heave"]),
                       ["game_id", "source_row", "team", "player", "result", "type",
                        "shot_distance", "original_x", "original_y", "area_detail"]].copy()

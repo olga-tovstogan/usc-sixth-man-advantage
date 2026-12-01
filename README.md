@@ -17,7 +17,7 @@ Two pop-ups explain the page: **How to use this dashboard** and **How we know th
 
 ## Data: 2025-26 only
 
-We use only the play-by-play supplied by the organizers. The supplied archive contains 24 seasons (2002-03 to 2025-26). The case allows one season, so **every number, including the win-probability model, comes from 2025-26 alone**. No other season is read, and we use no outside data or scraping. The win-probability model is fit on 2025-26 with a 2-fold split by game, so its accuracy is always measured on games it did not learn from (`docs/win_probability.md`).
+We use only the play-by-play supplied by the organizers. The supplied archive contains 24 seasons (2002-03 to 2025-26). The organizers' corrected prompt (2026-11-30) allows all supplied seasons. **Every number on the dashboard, including the win-probability model, comes from 2025-26**; 2023-24 and 2024-25 are rebuilt only for the cross-season check, and 2002-03 to 2024-25 only to test a multi-season win-probability model (`python -m src.multi_season`, results in `docs/findings_navya.md`). We use no outside data or scraping. The win-probability model is fit on 2025-26 with a 2-fold split by game, so its accuracy is always measured on games it did not learn from (`docs/win_probability.md`).
 
 Raw play-by-play is not committed. The dashboard reads small aggregated files in `deploy/2025-2026/navya/`, rebuilt by the steps below.
 

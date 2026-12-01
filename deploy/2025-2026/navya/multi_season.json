@@ -1,0 +1,181 @@
+{
+  "win_prob": {
+    "test_season": "2025-2026",
+    "subsets": {
+      "all": "every distinct 2025-26 game state",
+      "close_late": "last 5 minutes of regulation, margin within 5"
+    },
+    "models": [
+      {
+        "model": "2025-26 only (2-fold cross-fit)",
+        "train_seasons": 1,
+        "n_train_states": 242635,
+        "all": {
+          "n_states": 485271,
+          "brier": 0.16377571839768912,
+          "log_loss": 0.4827451173075807
+        },
+        "close_late": {
+          "n_states": 17918,
+          "brier": 0.16245960200598275,
+          "log_loss": 0.48961291316180694
+        },
+        "max_calibration_gap": 0.02253929097796259
+      },
+      {
+        "model": "2024-25 (1 past seasons)",
+        "train_seasons": 1,
+        "n_train_states": 478123,
+        "all": {
+          "n_states": 485271,
+          "brier": 0.16328184778446034,
+          "log_loss": 0.4799832812879894
+        },
+        "close_late": {
+          "n_states": 17918,
+          "brier": 0.16401431811827327,
+          "log_loss": 0.49292469770000286
+        },
+        "max_calibration_gap": 0.023164492772571876
+      },
+      {
+        "model": "2022-25 (3 past seasons)",
+        "train_seasons": 3,
+        "n_train_states": 1422054,
+        "all": {
+          "n_states": 485271,
+          "brier": 0.1628903145984363,
+          "log_loss": 0.47861816379618927
+        },
+        "close_late": {
+          "n_states": 17918,
+          "brier": 0.1621072285169175,
+          "log_loss": 0.4873787582256195
+        },
+        "max_calibration_gap": 0.019037633199752935
+      },
+      {
+        "model": "2020-25 (5 past seasons)",
+        "train_seasons": 5,
+        "n_train_states": 2314597,
+        "all": {
+          "n_states": 485271,
+          "brier": 0.1628773782234025,
+          "log_loss": 0.4785421826139779
+        },
+        "close_late": {
+          "n_states": 17918,
+          "brier": 0.1623612866570353,
+          "log_loss": 0.48788286195761826
+        },
+        "max_calibration_gap": 0.01802332652190758
+      },
+      {
+        "model": "2015-25 (10 past seasons)",
+        "train_seasons": 10,
+        "n_train_states": 4580535,
+        "all": {
+          "n_states": 485271,
+          "brier": 0.1628314741898107,
+          "log_loss": 0.47848024486407204
+        },
+        "close_late": {
+          "n_states": 17918,
+          "brier": 0.16149067137342782,
+          "log_loss": 0.48584542736468117
+        },
+        "max_calibration_gap": 0.010925702880117516
+      },
+      {
+        "model": "2002-25 (23 past seasons)",
+        "train_seasons": 23,
+        "n_train_states": 10438624,
+        "all": {
+          "n_states": 485271,
+          "brier": 0.16314173650656374,
+          "log_loss": 0.4793354397821473
+        },
+        "close_late": {
+          "n_states": 17918,
+          "brier": 0.16162479139717428,
+          "log_loss": 0.4861181468666833
+        },
+        "max_calibration_gap": 0.025523246602400573
+      }
+    ]
+  },
+  "season_to_season": {
+    "2024-2025:2025-2026": {
+      "any_team": {
+        "players": 205,
+        "metric_vs_next": 0.025285642920853436,
+        "coach_trust_vs_next": -0.05607019620469327,
+        "metric_vs_next_spearman": 0.07750971570252542,
+        "sign_agreement": 0.5463414634146342,
+        "same_label": 0.2780487804878049,
+        "same_label_by_chance": 0.26003569303985724,
+        "play_more_players": 65,
+        "play_more_next_close_minutes": 2637.016666666667,
+        "play_more_next_close_rate": -1.7971636578260433,
+        "rethink_players": 98,
+        "rethink_next_close_minutes": 3681.8,
+        "rethink_next_close_rate": -0.34932546115743524,
+        "close_diff_lo": -2.6463016272495867,
+        "close_diff_hi": -0.16423030840942596
+      },
+      "same_team": {
+        "players": 125,
+        "metric_vs_next": 0.17260640853495202,
+        "coach_trust_vs_next": -0.07289657562428009,
+        "metric_vs_next_spearman": 0.18579416282642086,
+        "sign_agreement": 0.552,
+        "same_label": 0.296,
+        "same_label_by_chance": 0.25920000000000004,
+        "play_more_players": 67,
+        "play_more_next_close_minutes": 1761.55,
+        "play_more_next_close_rate": -0.5881338472502398,
+        "rethink_players": 106,
+        "rethink_next_close_minutes": 2667.7666666666664,
+        "rethink_next_close_rate": -0.15946043946119848,
+        "close_diff_lo": -2.0449385804018734,
+        "close_diff_hi": 1.2553082437052057
+      }
+    },
+    "2023-2024:2024-2025": {
+      "any_team": {
+        "players": 210,
+        "metric_vs_next": 0.1284184297715571,
+        "coach_trust_vs_next": 0.07986248632902869,
+        "metric_vs_next_spearman": 0.017143893771481688,
+        "sign_agreement": 0.4857142857142857,
+        "same_label": 0.2857142857142857,
+        "same_label_by_chance": 0.25863945578231295,
+        "play_more_players": 61,
+        "play_more_next_close_minutes": 1859.05,
+        "play_more_next_close_rate": -1.6595480917202037,
+        "rethink_players": 97,
+        "rethink_next_close_minutes": 3974.9833333333336,
+        "rethink_next_close_rate": -0.327514974484515,
+        "close_diff_lo": -2.7753247702784094,
+        "close_diff_hi": 0.07103825163880191
+      },
+      "same_team": {
+        "players": 139,
+        "metric_vs_next": 0.15609693907549438,
+        "coach_trust_vs_next": 0.12514215364251133,
+        "metric_vs_next_spearman": 0.04983243219089324,
+        "sign_agreement": 0.5251798561151079,
+        "same_label": 0.302158273381295,
+        "same_label_by_chance": 0.2561461622069251,
+        "play_more_players": 63,
+        "play_more_next_close_minutes": 1164.7666666666669,
+        "play_more_next_close_rate": -1.563212717858984,
+        "rethink_players": 104,
+        "rethink_next_close_minutes": 2512.75,
+        "rethink_next_close_rate": -0.10154107558404062,
+        "close_diff_lo": -3.097934275090952,
+        "close_diff_hi": 0.14483127025086745
+      }
+    }
+  }
+}

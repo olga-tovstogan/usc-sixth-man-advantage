@@ -53,8 +53,8 @@ def tag_substitutions(frame, grid):
     subs = f[f.event_type.eq("substitution")].copy()
     subs["k"] = subs.groupby(["game_id", "team", "period", "remaining_seconds", "type"]).cumcount()
     key = ["game_id", "team", "period", "remaining_seconds", "k"]
-    outs = subs[subs.type.eq("out")][key + ["source_row", "left"]].rename(columns={"left": "player_out", "source_row": "out_row"})
-    ins = subs[subs.type.eq("in")][key + ["source_row", "entered", "elapsed", "away_score", "home_score",
+    outs = subs[subs.type.isin(["out", "sub"])][key + ["source_row", "left"]].rename(columns={"left": "player_out", "source_row": "out_row"})
+    ins = subs[subs.type.isin(["in", "sub"])][key + ["source_row", "entered", "elapsed", "away_score", "home_score",
                                           "away_team", "home_team"]].rename(columns={"entered": "player_in", "source_row": "in_row"})
     p = ins.merge(outs, on=key, how="inner")
 

@@ -54,3 +54,30 @@ Current numbers (default view, 385 regular substitutes): trust vs impact correla
 | Pace | Per 100 possessions vs per 12 minutes: rank corr 1.000, 100% same help/hurt call. Trust vs help: 0.08 in fast games, 0.05 in slow (median 95 poss/48). Fast vs slow impact agree at r 0.33 (340 reserves): no pace-specialist effect. |
 | Win-probability card | During the Game takes the exact score and minutes left, maps them to the metric's bands (widening one step at a time if the team has too few minutes, and saying so), and converts the gap between the recommended and most-used substitute into win probability over a typical 4.3 minute bench stretch, using the local slope of the 2025-26 win-probability grid. |
 | Design | Hero claim with four proof numbers, bordered cards, three tabs (During the game, After the season, How we know it holds up); styles in `src/ui_style.py`, modeled on the team's earlier crime-case dashboard. |
+
+
+## Multi-season checks (2026-12-01, `python -m src.multi_season`)
+
+Organizers now allow every supplied season (no external data). The dashboard still shows 2025-26 only.
+
+**Win-probability model.** Same 2025-26 game states, lower is better:
+
+| Model | Brier (all) | Brier (last 5 min, margin <= 5) | Worst decile calibration miss |
+|---|---|---|---|
+| 2025-26 only, 2-fold game cross-fit (current) | 0.1638 | 0.1625 | 2.3 pts |
+| 2024-25 only | 0.1633 | 0.1640 | 2.3 pts |
+| 2015-16 to 2024-25 (10 seasons) | 0.1628 | 0.1615 | 1.1 pts |
+| 2002-03 to 2024-25 (23 seasons) | 0.1631 | 0.1616 | 2.6 pts |
+
+Small gain. Switching the 2025-26 segments to the 10-season grid: leverage r = 0.98, the high-leverage (>= 1.5) flag agrees on 95% of minutes (12.5% vs 12.8% of minutes high-leverage). Kept the 2025-26 model so published numbers stay put.
+
+**Season to season (same player, same team; labels on a whole season, regular substitutes, >= 30 matched minutes in 5 games).**
+
+| Seasons | Reserves | Ours predicts next | Coach trust predicts next | Same quadrant (chance) | Next close-game gap play more - rethink (90%) |
+|---|---|---|---|---|---|
+| 2024-25 -> 2025-26 | 125 | 0.17 | -0.07 | 30% (26%) | -0.4 (-2.0 to +1.3) |
+| 2023-24 -> 2024-25 | 139 | 0.16 | 0.13 | 30% (26%) | -1.5 (-3.1 to +0.1) |
+
+Across any team (players who moved pooled): r 0.03 and 0.13. The metric is an in-season tool (first half -> second half r 0.37); it does not carry across a summer, and labels should be rebuilt each season. Shown in the "How we know it holds up" tab, section 10b.
+
+Older files (before 2025-26) log a sub as one `type=sub` row with the post-sub lineup already stamped, and have no `end of game` row or away/home team columns. `src.cleaning` keeps snapshots as the lineup record (sub rows carry the previous snapshot), `src.validation` logs the snapshot/sub-field mismatches as warnings for those seasons only, and `--allow-incomplete` quarantines games missing boundaries. Accepted: 2024-25 1,293 of 1,321 games, 2023-24 1,297; points and seconds conserve in every accepted game.

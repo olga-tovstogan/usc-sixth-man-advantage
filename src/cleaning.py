@@ -26,22 +26,21 @@ def player_name(value):
 
 
 def _legacy_teams(frame):
-    """Infer sides only where event-player membership gives one unambiguous team per side."""
+    """Infer each side's team from event-player roster membership.
+
+    Older files carry rare mislabeled event teams, so a side takes the team that accounts for at
+    least 95% of its players' events; otherwise it stays blank and validation quarantines the game."""
     away, home = {}, {}
     for game_id, game in frame.groupby("game_id", sort=False):
         a_names = set(game[LINEUP_A].to_numpy().ravel()) - {""}
         h_names = set(game[LINEUP_H].to_numpy().ravel()) - {""}
-        a_teams, h_teams = set(), set()
-        for row in game[["player", "team"]].itertuples(index=False):
-            name = player_name(row.player)
-            if not row.team:
-                continue
-            if name in a_names and name not in h_names:
-                a_teams.add(row.team)
-            if name in h_names and name not in a_names:
-                h_teams.add(row.team)
-        away[game_id] = next(iter(a_teams)) if len(a_teams) == 1 else ""
-        home[game_id] = next(iter(h_teams)) if len(h_teams) == 1 else ""
+        names = game.player.map(player_name)
+        has_team = game.team.ne("")
+        sides = []
+        for own, other in ((a_names, h_names), (h_names, a_names)):
+            counts = game.team[has_team & names.isin(own) & ~names.isin(other)].value_counts()
+            sides.append(counts.index[0] if len(counts) and counts.iloc[0] >= 0.95 * counts.sum() else "")
+        away[game_id], home[game_id] = sides
     frame["away_team"] = frame["game_id"].map(away)
     frame["home_team"] = frame["game_id"].map(home)
 
@@ -64,6 +63,16 @@ def clean_events(raw: pd.DataFrame) -> pd.DataFrame:
     frame["malformed_points"] = raw["points"].str.strip().ne("") & frame["points"].isna()
     frame["remaining_seconds"] = frame["remaining_time"].map(clock_seconds)
     frame["date_parsed"] = pd.to_datetime(frame["date"], format="mixed", errors="coerce").dt.strftime("%Y-%m-%d")
+    # Seasons before 2025-26 (44-column files) log a substitution as one type="sub" row whose lineup
+    # snapshot already shows the incoming player, while rows logged at the same stoppage (e.g. the
+    # remaining free throws) still show the outgoing one. Snapshots are the lineup record, so sub rows
+    # keep the last non-sub snapshot and the change lands on the next row that shows it.
+    legacy = "type" in frame and bool((frame.event_type.eq("substitution") & frame["type"].eq("sub")).any())
+    frame["legacy"] = legacy
+    if legacy:
+        sub = frame.event_type.eq("substitution")
+        cols = [*LINEUP_A, *LINEUP_H]
+        frame[cols] = frame[cols].mask(sub).groupby(frame.game_id).ffill().fillna("")
     if "away_team" not in frame or "home_team" not in frame:
         _legacy_teams(frame)
         frame["team_identity_source"] = "derived from unambiguous event-player roster membership"

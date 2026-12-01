@@ -194,3 +194,21 @@ def test_substitution_batch_that_does_not_explain_lineup_is_quarantined():
     raw.loc[3:, "a5"] = raw.loc[3:, "a5"].where(raw.loc[3:, "period"] != "1", "SOMEONE_ELSE")
     _, _, issues = validate_events(clean_events(raw))
     assert "substitution_snapshot_disagreement" in set(issues.code)
+
+
+def test_legacy_sub_rows_keep_previous_snapshot():
+    """Pre-2025-26 files stamp the incoming player on the type=sub row; the snapshot must lag to the next row."""
+    import pandas as pd
+    from src.cleaning import clean_events, LINEUP_A, LINEUP_H
+    base = {c: "" for c in ["game_id", "data_set", "date", "period", "away_score", "home_score", "remaining_time",
+                            "play_id", "team", "event_type", "type", "entered", "left", "player", "points"]}
+    old = dict(zip(LINEUP_A + LINEUP_H, [f"A{i}" for i in range(5)] + [f"H{i}" for i in range(5)]))
+    new = {**old, "a1": "A9"}
+    rows = [dict(base, **old, event_type="foul", team="AAA", player="A1"),
+            dict(base, **new, event_type="substitution", type="sub", team="AAA", entered="A9", left="A1"),
+            dict(base, **new, event_type="shot", team="AAA", player="A9")]
+    for r in rows:
+        r.update(game_id="1", data_set="x", date="2024-10-22", period="1", away_score="0", home_score="0",
+                 remaining_time="0:11:00", play_id="1", points="")
+    f = clean_events(pd.DataFrame(rows))
+    assert f.legacy.all() and f.a1.tolist() == ["A0", "A0", "A9"]
