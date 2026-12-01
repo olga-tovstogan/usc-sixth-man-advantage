@@ -187,7 +187,18 @@ def across_seasons():
         "barely does, labels repeat about as often as chance, and last season's \"play more\" group did no better "
         "in this season's close games. Roles, teammates and health change over a summer, and players who looked good "
         "regress toward average. So the dashboard is a **this-season tool**: use it to set rotations during the "
-        "season it was built on, and rebuild it each season rather than carrying labels forward.")
+        "season it was built on, and rebuild it each season rather than carrying labels forward." + _league_pattern())
+
+
+def _league_pattern():
+    lg = MS.get("team_persistence", {}).get("league_trust_vs_help", {})
+    if not lg:
+        return ""
+    vals = ", ".join(f"{v['r']:.2f} in {k[:4]}-{k[-2:]}" for k, v in sorted(lg.items()))
+    return ("\n\n**What does repeat is the problem itself.** In every season we rebuilt, coaches' close-game trust "
+            f"barely tracked who actually helped (correlation {vals}, about "
+            f"{max(v['reserves'] for v in lg.values())} substitutes each). The players change; the blind spot doesn't. "
+            "(We also checked whether specific teams repeat it year to year; they don't, reliably.)")
 
 
 def holds_up():

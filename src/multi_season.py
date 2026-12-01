@@ -136,8 +136,13 @@ def team_persistence(frames):
     """Season-to-season correlation of each team's measure across the 30 teams (no coach data, so no coach split)."""
     seasons = sorted(frames)
     t = {y: team_measures(frames[y]) for y in seasons}
-    return {f"{a}:{b}": {c: float(t[a][c].corr(t[b][c])) for c in t[a].columns}
-            for a, b in zip(seasons, seasons[1:])}
+    out = {f"{a}:{b}": {c: float(t[a][c].corr(t[b][c])) for c in t[a].columns}
+           for a, b in zip(seasons, seasons[1:])}
+    # league-wide each season: does close-game trust track help across all regular substitutes?
+    league = {y: per_player(frames[y], MIN_MIN, MIN_GAMES) for y in seasons}
+    out["league_trust_vs_help"] = {y: {"r": float(g.impact.corr(g.trust)), "reserves": int(len(g))}
+                                   for y, g in league.items()}
+    return out
 
 
 if __name__ == "__main__":
