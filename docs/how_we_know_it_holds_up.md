@@ -130,3 +130,51 @@ We rebuilt the two previous supplied seasons the same way and labeled each subst
 #### Technical definitions (for your analytics staff)
 
 Data: official 2025-26 NBA play-by-play only. **Impact** = points of margin per 12 bench minutes above the same team's lineups in the same score, clock and opponent-starter situation from other games, adjusted for opponent strength, each minute weighted by win-probability leverage, and shrunk toward 0 with a 480-minute prior. **Trust** = share of a reserve's bench minutes in the top 12.5% highest-leverage moments (leverage ≥ 1.5). Minimum 30 matched minutes in 5 games. Quadrant split: impact 0 and the median trust share. **During the Game** uses the same opponent-adjusted, stakes-weighted lift through src.metrics.summarize, restricted to the chosen quarter band, score band and opponent-starter band: 480-minute prior, 90% game-bootstrap range, at least 15 matched minutes in 3 games. It differs from the season view only because it uses one moment's minutes.
+
+## Uncertainty we track but no longer show in the app (removed 2026-12-01)
+
+navya asked to keep the dashboard plain for coaches and GMs, so these ranges came off the screen. They are still computed the same way, and they still decide the plain-language labels the app shows.
+
+**1. Team headline, "≈X wins lost to the Bench Trust Gap".** The 90% range scales the estimate by the backtest's second-half gap range (play more minus rethink, +1.6 to +4.6 against +3.0 points per quarter), so every team's range is about 0.54× to 1.56× its estimate. League-wide: ≈8.5 wins, 90% range 4.6 to 13.3. Per team (2025-26, regular substitutes, whole season; ranges computed from the rounded estimate):
+
+| Team | Wins lost (estimate) | 90% range | Close-game minutes moved |
+|---|---|---|---|
+| Atlanta Hawks (ATL) | 0.3 | 0.2 to 0.5 | 29 |
+| Brooklyn Nets (BKN) | 0.1 | 0.1 to 0.2 | 36 |
+| Boston Celtics (BOS) | 0.9 | 0.5 to 1.4 | 135 |
+| Charlotte Hornets (CHA) | 1.1 | 0.6 to 1.7 | 192 |
+| Chicago Bulls (CHI) | 0.9 | 0.5 to 1.4 | 70 |
+| Cleveland Cavaliers (CLE) | 0.1 | 0.1 to 0.2 | 12 |
+| Dallas Mavericks (DAL) | 0.2 | 0.1 to 0.3 | 41 |
+| Denver Nuggets (DEN) | 0.5 | 0.3 to 0.8 | 21 |
+| Detroit Pistons (DET) | 0.6 | 0.3 to 0.9 | 44 |
+| Golden State Warriors (GSW) | 1.6 | 0.9 to 2.5 | 173 |
+| Houston Rockets (HOU) | 0.3 | 0.2 to 0.5 | 29 |
+| Indiana Pacers (IND) | 0.4 | 0.2 to 0.6 | 73 |
+| LA Clippers (LAC) | 0.0 | 0.0 to 0.0 | 1 |
+| Los Angeles Lakers (LAL) | 0.1 | 0.1 to 0.2 | 29 |
+| Memphis Grizzlies (MEM) | 0.0 | 0.0 to 0.0 | 0 |
+| Miami Heat (MIA) | 0.8 | 0.4 to 1.2 | 72 |
+| Milwaukee Bucks (MIL) | 0.0 | 0.0 to 0.0 | 0 |
+| Minnesota Timberwolves (MIN) | 0.7 | 0.4 to 1.1 | 91 |
+| New Orleans Pelicans (NOP) | 0.9 | 0.5 to 1.4 | 91 |
+| New York Knicks (NYK) | 0.3 | 0.2 to 0.5 | 47 |
+| Oklahoma City Thunder (OKC) | 1.5 | 0.8 to 2.3 | 296 |
+| Orlando Magic (ORL) | 1.4 | 0.8 to 2.2 | 171 |
+| Philadelphia 76ers (PHI) | 0.0 | 0.0 to 0.0 | 9 |
+| Phoenix Suns (PHX) | 0.2 | 0.1 to 0.3 | 54 |
+| Portland Trail Blazers (POR) | 0.5 | 0.3 to 0.8 | 62 |
+| Sacramento Kings (SAC) | 0.1 | 0.1 to 0.2 | 29 |
+| San Antonio Spurs (SAS) | 0.1 | 0.1 to 0.2 | 10 |
+| Toronto Raptors (TOR) | 0.5 | 0.3 to 0.8 | 108 |
+| Utah Jazz (UTA) | 0.1 | 0.1 to 0.2 | 22 |
+| Washington Wizards (WAS) | 0.2 | 0.1 to 0.3 | 94 |
+
+**2. During the game, "Best fit for this moment".** Each substitute's number in a moment comes with a 90% range from resampling whole games (300 bootstrap draws of whole games, 480-minute shrinkage prior). The app used to show:
+- under the win-chance number: a 90% range for the win-chance gain, from the two players' ranges combined as if independent (half-widths added in quadrature) and passed through the same win-probability model;
+- a gray range line behind each dot in "Every option in this spot", with the low and high ends in the tooltip;
+- the sentences "The whole 90% range is above zero" / "The 90% range crosses zero: a lean, not a lock."
+
+What stays in the app: the **Solid evidence** tag still means the best option's whole 90% range is above zero and its edge is at least 0.5 points per quarter; **Thin evidence** means the edge is at least 0.5 but the range crosses zero (now worded "a lean, not a lock: results here have been mixed"). Under 0.5 the app says there is no clear best substitute.
+
+**3. After the season, recommended moves ("Play X more: about N wins").** Each move's wins had a 90% range using the same 0.54× to 1.56× scaling. The Solid/Thin evidence tag stays and still uses the player's season-long range (whole range above zero = Solid).

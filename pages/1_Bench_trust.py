@@ -24,7 +24,7 @@ from src.decision_value import moment_bands, wp_gain, STINT_MINUTES  # noqa: E40
 
 ROOT = REPO / "deploy" / "2025-2026" / "navya"
 PRIOR, MIN_MIN, MIN_GAMES = 480.0, 30.0, 5
-MOMENT_MIN, MOMENT_GAMES = 15.0, 3  # a single moment has fewer minutes, so the bar is lower; ranges show the doubt
+MOMENT_MIN, MOMENT_GAMES = 15.0, 3  # a single moment has fewer minutes, so the bar is lower
 
 # One calm palette: two highlight hues for the two quadrants that call for action, gray for the rest.
 BLUE, ORANGE, GRAY, INK, INK2, MUTED, GRID = "#2a78d6", "#eb6834", "#c3c2b7", "#0b0b0b", "#52514e", "#898781", "#e1e0d9"
@@ -245,16 +245,6 @@ def wins_left(mine):
     return left, moved, donors, takers
 
 
-def wins_range(w):
-    """90% range for a wins estimate.
-
-    ponytail: scales by the backtest's observed gap range (play more vs rethink, games the labels never saw)
-    instead of a per-team bootstrap; add a team-level bootstrap if judges ask for it."""
-    if not DB or not DB.get("gap_per_12"):
-        return float("nan"), float("nan")
-    return w * DB["gap_lo"] / DB["gap_per_12"], w * DB["gap_hi"] / DB["gap_per_12"]
-
-
 tc = st.columns([1.3, 2.7], vertical_alignment="bottom")
 team = tc[0].selectbox("Your team", team_list, index=team_list.index(qp_team) if qp_team in team_list else None,
                        placeholder="Choose a team", format_func=lambda t: f"{TEAMS.get(t, t)} ({t})")
@@ -267,10 +257,9 @@ if team:
     _mine = default_view()
     _mine = _mine[_mine.team == team]
     _w, _mv, _d, _t = wins_left(_mine)
-    _lo, _hi = wins_range(_w)
     if _mv > 0:
         ui.kpis([(f"≈{_w:.1f} wins", f"lost to the Bench Trust Gap this season · {TEAMS.get(team, team)}",
-                  f"90% range {_lo:.1f} to {_hi:.1f} · {_mv:,.0f} close-game minutes went to substitutes your team "
+                  f"{_mv:,.0f} close-game minutes went to substitutes your team "
                   f"did worse with, when better options were on the bench", ui.CARDINAL)])
     else:
         ui.kpis([("≈0 wins", f"lost to the Bench Trust Gap this season · {TEAMS.get(team, team)}",
@@ -380,24 +369,19 @@ with tab_game:
                                f'season view, so treat it as a matchup lean.{nxt}</div>')
             wp_html = ""
             if grid is not None and versus:
-                # ponytail: gap range treats the two players' ranges as independent; bootstrap the pair if it matters.
-                vrow = rank[rank.player == versus].iloc[0]
-                half = np.hypot((best.leverage_upper - best.leverage_lower) / 2,
-                                (vrow.leverage_upper - vrow.leverage_lower) / 2)
                 wp_now, dwp, pts = wp_gain(grid, margin, minutes_left * 60, gap)
-                lo, hi = (wp_gain(grid, margin, minutes_left * 60, x)[1] for x in (gap - half, gap + half))
                 cls = "wp" if dwp >= 0 else "wp neg"
                 window = min(STINT_MINUTES, minutes_left)
                 wp_html = (f'<span class="{cls}">{dwp * 100:+.1f} percentage points of win chance</span>'
-                           f'<span class="small">90% range {lo * 100:+.1f} to {hi * 100:+.1f} · vs {versus}, over '
+                           f'<span class="small">vs {versus}, over '
                            f'the next {window:.1f} minutes · ≈{pts:+.1f} points · your chance to win now '
                            f'≈{wp_now:.0%}</span><br>')
             widen_note = (f'<br><span class="small">Not enough of your minutes in exactly this spot, so this uses '
                           f'<b>{scope}</b>.</span>' if widened else "")
             lab = label_of(best.player)
             lab_html = f' <span class="small">· Season view: {lab}</span>' if clear_edge and lab else ""
-            sure_txt = ("The whole 90% range is above zero." if solid else
-                        "The 90% range crosses zero: a lean, not a lock. Check the film." if clear_edge else
+            sure_txt = ("They have helped here consistently across games." if solid else
+                        "A lean, not a lock: results here have been mixed. Check the film." if clear_edge else
                         "Every option is close to zero here.")
             st.markdown(
                 f'<div class="answer" style="--c:{sure_col if not solid else BLUE}">'
@@ -430,31 +414,25 @@ with tab_game:
                 rank["side"] = np.where(rank.leverage_lift >= 0, "better", "worse")
                 base = alt.Chart(rank).encode(y=alt.Y("player:N", sort=rank.player.tolist(), title=None,
                                                       axis=alt.Axis(labelFontSize=13, labelLimit=220, labelColor=INK)))
-                rng = base.mark_rule(strokeWidth=3, color=GRAY).encode(
-                    x=alt.X("leverage_lower:Q", title="Your team does better with them here (points per quarter) →",
-                            axis=alt.Axis(format="+.0f", tickMinStep=1)), x2="leverage_upper:Q")
                 dots = base.mark_circle(size=150, opacity=1, stroke="white", strokeWidth=1.5).encode(
-                    x="leverage_lift:Q",
+                    x=alt.X("leverage_lift:Q", title="Your team does better with them here (points per quarter) →",
+                            axis=alt.Axis(format="+.0f", tickMinStep=1)),
                     color=alt.Color("side:N", scale=alt.Scale(domain=["better", "worse"], range=[BLUE, ORANGE]), legend=None),
                     tooltip=[alt.Tooltip("player:N", title="Player"),
                              alt.Tooltip("leverage_lift:Q", format="+.1f", title="Points per quarter"),
-                             alt.Tooltip("leverage_lower:Q", format="+.1f", title="90% range: low"),
-                             alt.Tooltip("leverage_upper:Q", format="+.1f", title="90% range: high"),
                              alt.Tooltip("matched_minutes:Q", format=",.0f", title="Minutes in this spot"),
                              alt.Tooltip("games:Q", title="Games")])
                 zero = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color=MUTED, strokeDash=[4, 4]).encode(x="x:Q")
-                st.altair_chart(ui.altair_theme(alt.layer(zero, rng, dots).properties(height=max(200, 36 * len(rank)))),
+                st.altair_chart(ui.altair_theme(alt.layer(zero, dots).properties(height=max(200, 36 * len(rank)))),
                                 width="stretch")
-                st.markdown('<p class="small">Dot = best estimate. Gray line = 90% range. A line crossing the dashed '
-                            'zero line means we can\'t tell whether that player helps or hurts here.</p>',
-                            unsafe_allow_html=True)
+                st.markdown('<p class="small">Right of the dashed line: your team did better with them in this '
+                            'spot. Left: worse.</p>', unsafe_allow_html=True)
         elif team and moments is not None:
             st.info("Not enough bench minutes for this team to compare substitutes. Try another team.")
         st.markdown(f'<p class="small">How the win-probability number works: the gap between the two substitutes '
                     f'(points per quarter, same measure as the season view) times the next {STINT_MINUTES:g} minutes '
                     f'(a typical bench stretch), valued at what one point is worth in this exact score and time, '
-                    f'from a win-probability model fit on 2025-26 games only. The range comes from the two players\' 90% '
-                    f'ranges. "Best fit for this moment" uses only this spot\'s minutes, so it can differ from the '
+                    f'from a win-probability model fit on 2025-26 games only. "Best fit for this moment" uses only this spot\'s minutes, so it can differ from the '
                     f'season label in After the season.</p>', unsafe_allow_html=True)
 
 
@@ -629,11 +607,9 @@ with tab_season:
 
     def move_line(x, verb, minutes, vs_impact, vs_who):
         w = wins_from(minutes, x.impact - vs_impact)
-        lo, hi = wins_range(w)
         tag = ("Solid evidence", BLUE) if ev.get((x.team, x.player), float("nan")) > 0 else ("Thin evidence", "#6f6e69")
         return (f'<b>{verb} {x.player}</b> ({TEAMS.get(x.team, x.team)}, {x.impact:+.1f} per quarter, '
-                f'{x.trust:.0%} of minutes in close games): about <b>{w:.1f} wins</b> (90% range {lo:.1f} to '
-                f'{hi:.1f}) from {minutes:,.0f} close-game minutes taken from {vs_who} '
+                f'{x.trust:.0%} of minutes in close games): about <b>{w:.1f} wins</b> from {minutes:,.0f} close-game minutes taken from {vs_who} '
                 f'<span class="tag" style="background:{tag[1]}">{tag[0]}</span>')
 
     if team and (g.team == team).any():
