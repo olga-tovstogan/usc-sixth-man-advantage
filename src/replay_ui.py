@@ -84,7 +84,7 @@ def call_line(c):
     when = f"**{period_clock(c.period, c.remaining_seconds)}, {margin}**"
     did = f"{c.player_in} in for {c.player_out}"
     if c.verdict == "ours":
-        worth = f" ({c.wp_diff * 100:+.1f} pts win chance)" if c.wp_diff > 0 else ""
+        worth = f" ({c.wp_diff * 100:+.1f} pts win chance)" if c.wp_diff >= 0.0005 else ""
         flag = " · on the season's rethink list" if c.coach_rethink else ""
         return f"- {when} · Coach: {did}{flag} · We'd send: **{c.our_pick}**{worth}"
     if c.verdict == "match":
