@@ -197,7 +197,8 @@ def load_grid():
 
 ui.hero("Sixth Man Advantage · NBA 2025-26",
         "The Bench Trust Gap",
-        "When games get close, coaches hand the bench minutes to the wrong substitutes.")
+        "In the minutes that decide close games, coaches often send in the bench players their team does "
+        "worse with. We show who should go in instead, and what it is worth in wins.")
 
 
 
@@ -298,38 +299,21 @@ def entry_table(reason):
     return t
 
 
-st.markdown('<div class="panel" style="padding:18px 22px;margin:4px 0 4px;font-size:1.12rem;line-height:1.55;color:#e8edf5">'
-            '<b style="color:#f2c14e">The problem in one line.</b> When a game is close and nearly over, the coach picks '
-            'which bench players go in. Often they pick players the team actually does <i>worse</i> with, while better '
-            'options sit. This tool shows who should play instead, and what that is worth in wins.</div>',
-            unsafe_allow_html=True)
-ui.label("Start here: four steps")
-sc = st.columns(4, gap="small")
-with sc[0]:
-    st.markdown('<div class="panel step" style="padding-bottom:6px"><span class="n">1</span><span class="t">Pick a team</span>'
-                '<div class="d">Every number below updates for that team.</div></div>', unsafe_allow_html=True)
-    team = st.selectbox("Your team", team_list, index=team_list.index(qp_team if qp_team in team_list else "BOS"),
-                        placeholder="Choose a team", format_func=lambda t: f"{TEAMS.get(t, t)} ({t})",
-                        label_visibility="collapsed")
-for col, (n, t, d, go) in zip(sc[1:], [
-        ("2", "Watch a real game", "Replay a close game and see, at every substitution, whether we'd have picked the same player.",
-         "Tab 1 below"),
-        ("3", "Make the call", "Set the score and the time left. Get the best player to send in right now.",
-         "Tabs 2 and 3"),
-        ("4", "Plan the season", "See which substitutes deserve more close-game minutes, and how many wins that adds.",
-         "Tab 4")]):
-    col.markdown(f'<div class="panel step"><span class="n">{n}</span><span class="t">{t}</span><div class="d">{d}</div>'
-                 f'<div class="go">{go} ↓</div></div>', unsafe_allow_html=True)
-with st.expander("Words we use, in plain English", expanded=True):
+hc = st.columns([1.35, 2.2, 1.05], vertical_alignment="bottom")
+team = hc[0].selectbox("Step 1 · Pick your team", team_list,
+                       index=team_list.index(qp_team if qp_team in team_list else "BOS"),
+                       placeholder="Choose a team", format_func=lambda t: f"{TEAMS.get(t, t)} ({t})")
+hc[1].markdown('<div class="hint"><b>Step 2 ·</b> Go through the four tabs below, left to right. '
+               'Start with <b>1 · Watch a game</b>.</div>', unsafe_allow_html=True)
+with hc[2].popover("Words explained", icon=":material/menu_book:", width="stretch"):
     ui.glossary([
         ("Close-game moment", "The minutes where one basket can decide who wins: close score, little time left."),
-        ("Win chance", "How likely a team is to win from this score with this much time left, based on every 2025-26 game."),
+        ("Win chance", "How likely a team is to win from this score with this much time left (every 2025-26 game)."),
         ("Points per quarter", "How many more points the team scores than it allows, per 12 minutes, with this player on."),
-        ("Trust", "The share of a bench player's minutes that the coach gives them in close-game moments."),
+        ("Trust", "The share of a bench player's minutes the coach gives them in close-game moments."),
         ("Bench Trust Gap", "Close-game minutes going to bench players the team does worse with, while better ones sit."),
     ])
-    c = st.columns([1, 3])
-    if c[0].button("Full guide: how this works", icon=":material/help:"):
+    if st.button("Full guide", icon=":material/help:"):
         how_to_use()
 ui.label("What it's worth")
 league = []

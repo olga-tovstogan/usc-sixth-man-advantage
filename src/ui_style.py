@@ -7,7 +7,7 @@ from html import escape
 
 import streamlit as st
 
-CARDINAL, GOLD, NAVY = "#c8414b", "#f2c14e", "#0b1220"
+CARDINAL, GOLD, NAVY = "#c8414b", "#f2c14e", "#162033"
 BLUE, ORANGE, GRAY = "#338ced", "#e76624", "#5b6478"   # data colors, validated for the dark surface
 INK, INK2, MUTED = "#f1f5f9", "#cbd5e1", "#8b96ab"
 GRID, LINE, SOFT = "rgba(255,255,255,.07)", "rgba(255,255,255,.10)", "rgba(255,255,255,.04)"
@@ -18,7 +18,7 @@ HEAD = FONT
 
 # Faint half-court lines behind the page: baseline, paint, free-throw circle, three-point arc, rim.
 _COURT = ("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1500 940' fill='none' "
-          "stroke='%23ffffff' stroke-opacity='0.045' stroke-width='3'>"
+          "stroke='%23ffffff' stroke-opacity='0.022' stroke-width='3'>"
           "<rect x='570' y='20' width='360' height='570'/>"
           "<circle cx='750' cy='590' r='180'/>"
           "<path d='M90 20 V300 A670 670 0 0 0 1410 300 V20'/>"
@@ -35,10 +35,8 @@ html, body, .stApp, p, li, label, input, button, select, textarea,
 .stApp {{ color:{INK}; font-feature-settings:"tnum" 1;
   background:
     url("{_COURT}") center 40px / min(1500px, 100%) auto no-repeat,
-    radial-gradient(1100px 620px at 88% -8%, rgba(51,140,237,.20), transparent 62%),
-    radial-gradient(900px 520px at -8% 6%, rgba(242,193,78,.10), transparent 60%),
-    radial-gradient(1000px 700px at 50% 115%, rgba(200,65,75,.12), transparent 60%),
-    linear-gradient(180deg, #0d1528 0%, {NAVY} 45%, #090e19 100%) fixed; }}
+    radial-gradient(1100px 620px at 88% -8%, rgba(120,160,220,.10), transparent 62%),
+    linear-gradient(180deg, #1c2840 0%, {NAVY} 50%, #141c2d 100%) fixed; }}
 header[data-testid="stHeader"] {{ background:transparent; height:0; }}
 .stAppDeployButton, [data-testid="stToolbar"], [data-testid="stDecoration"] {{ display:none !important; }}
 .block-container {{ max-width:1260px; padding-top:1.8rem; padding-bottom:4rem; }}
@@ -62,6 +60,10 @@ h4 {{ font-size:1.05rem !important; font-weight:700 !important; }}
 .mast p {{ font-size:1.3rem; line-height:1.5; color:{INK2}; max-width:900px; margin:0; }}
 
 /* Start here */
+.hint {{ padding:10px 16px; border-radius:12px; border:1px solid rgba(242,193,78,.35); background:rgba(242,193,78,.08);
+  font-size:1.02rem; line-height:1.45; color:{INK}; }}
+.hint b {{ color:{GOLD}; }}
+[data-testid="stPopoverBody"] .glossary {{ grid-template-columns:1fr; min-width:340px; }}
 .panel {{ background:var(--card); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow);
   backdrop-filter:blur(6px); }}
 .step {{ padding:18px 20px; height:100%; }}
@@ -84,7 +86,7 @@ h4 {{ font-size:1.05rem !important; font-weight:700 !important; }}
   box-shadow:var(--shadow); position:relative; overflow:hidden; }}
 .kpi::before {{ content:""; position:absolute; inset:0 0 auto 0; height:3px; background:var(--c); }}
 .kpi::after {{ content:""; position:absolute; right:-60px; top:-60px; width:180px; height:180px; border-radius:50%;
-  background:radial-gradient(circle, var(--c), transparent 70%); opacity:.18; }}
+  background:radial-gradient(circle, var(--c), transparent 70%); opacity:.08; }}
 .kpi .num {{ font:800 2.6rem/1.05 {FONT}; color:#fff; letter-spacing:-.02em; }}
 .kpi .lbl {{ font-size:1rem; color:{INK}; margin-top:10px; line-height:1.4; font-weight:600; }}
 .kpi .sub {{ font-size:.88rem; color:{MUTED}; margin-top:6px; line-height:1.45; }}

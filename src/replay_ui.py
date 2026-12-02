@@ -29,7 +29,7 @@ CSS = f"""
 .sb {{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:1rem;padding:1.3rem 1.6rem 1.1rem;
   border-radius:18px;color:#fff;margin-top:.4rem;border:1px solid {ui.LINE};
   background:radial-gradient(600px 200px at 50% -40%, rgba(242,193,78,.22), transparent 70%),
-             linear-gradient(135deg,#1a2744 0%,#101a30 60%,#1a1426 100%);box-shadow:0 18px 40px rgba(0,0,0,.4);}}
+             linear-gradient(135deg,#22304d 0%,#1a2540 60%,#1f1d33 100%);box-shadow:0 14px 30px rgba(0,0,0,.28);}}
 .sb .tm {{display:flex;flex-direction:column;}}
 .sb .tm.r {{align-items:flex-end;text-align:right;}}
 .sb .ab {{font:700 .74rem/1 Inter,sans-serif;letter-spacing:.16em;color:#94a3b8;}}
@@ -56,6 +56,17 @@ CSS = f"""
 .call.now {{box-shadow:0 0 0 2px {ui.GOLD}aa;}}
 .tmchip {{display:inline-block;font:700 .7rem Inter,sans-serif;letter-spacing:.06em;color:{ui.NAVY};
   background:{ui.INK2};border:none;border-radius:5px;padding:.05rem .35rem;margin-right:.4rem;}}
+.qcard {{border:1px solid {ui.LINE};border-radius:10px;padding:.5rem .6rem;margin-top:-.4rem;
+  background:rgba(255,255,255,.03);font:500 .84rem/1.4 Inter,sans-serif;color:{ui.INK2};min-height:4.6rem;}}
+.qcard.muted {{color:{ui.MUTED};display:flex;align-items:center;justify-content:center;}}
+.qcard .qs {{font:700 .95rem Inter,sans-serif;color:{ui.INK};}}
+.qcard .qs span {{font-weight:500;color:{ui.MUTED};font-size:.78rem;}}
+.qcard .qw.up, .lastint .up {{color:{ui.BLUE};}}
+.qcard .qw.down, .lastint .down {{color:{ui.ORANGE};}}
+.qcard .o {{color:{ui.ORANGE};}}
+.lastint {{margin:.7rem 0 .2rem;padding:.65rem 1rem;border-radius:12px;border:1px solid {ui.LINE};
+  background:rgba(255,255,255,.04);font:500 .98rem/1.5 Inter,sans-serif;color:{ui.INK2};}}
+.lastint b {{color:{ui.INK};}}
 .legend {{display:flex;flex-wrap:wrap;gap:1.1rem;font:500 .86rem Inter,sans-serif;color:{ui.INK2};margin:.9rem 0 .2rem;}}
 .legend span::before {{content:"";display:inline-block;width:10px;height:10px;margin-right:.4rem;
   background:var(--c);border-radius:var(--r);vertical-align:0;transform:var(--t);}}
@@ -105,6 +116,41 @@ def wp_at(tl, t):
     """Home win chance and score at elapsed time t (step function: holds until the next score)."""
     i = int(np.searchsorted(tl.elapsed.to_numpy(), t, side="right")) - 1
     return tl.iloc[max(i, 0)]
+
+
+STEP = 180  # seconds: the replay steps through the game 3 minutes at a time
+
+
+def periods(end):
+    """(name, start, stop) in elapsed seconds for every period the game reached."""
+    out = [(f"Q{q}", (q - 1) * 720, q * 720) for q in range(1, 5)]
+    k = 1
+    while 2880 + (k - 1) * 300 < end:
+        out.append(("OT" if k == 1 else f"OT{k}", 2880 + (k - 1) * 300, 2880 + k * 300))
+        k += 1
+    return out
+
+
+def step_index(points, i, seconds):
+    """Index of the point closest to points[i] + seconds, always moving at least one step if possible."""
+    target = points[i] + seconds
+    j = int(np.argmin([abs(x - target) for x in points]))
+    if j == i:
+        j = min(i + 1, len(points) - 1) if seconds > 0 else max(i - 1, 0)
+    return j
+
+
+def interval_summary(tl, calls, start, stop, side, g):
+    """Score, win-chance change and bench calls between two elapsed times, from `side`'s point of view."""
+    a, b = wp_at(tl, start), wp_at(tl, stop)
+    home = side == g.home_team
+    own = lambda r: int(r.home_score if home else r.away_score)  # noqa: E731
+    opp = lambda r: int(r.away_score if home else r.home_score)  # noqa: E731
+    wp = lambda r: float(r.wp_home if home else 1 - r.wp_home)  # noqa: E731
+    c = calls[(calls.elapsed > start) & (calls.elapsed <= stop)] if start > 0 else calls[calls.elapsed <= stop]
+    return {"own": own(b) - own(a), "opp": opp(b) - opp(a), "wp_start": wp(a), "wp_end": wp(b),
+            "calls": len(c), "ours": int((c.verdict == "ours").sum()), "match": int((c.verdict == "match").sum()),
+            "gain": float(c.wp_diff.fillna(0).sum())}
 
 
 def scoreboard(g, row, t, teams, final):
@@ -207,15 +253,12 @@ def call_card(c, live):
 def render(team, teams):
     st.markdown(CSS, unsafe_allow_html=True)
     st.markdown('<div class="section-tag">For the front office · replay a real game</div>', unsafe_allow_html=True)
-    st.markdown("## What if our tool had been on the bench?")
-    st.markdown("A real game from this season, replayed. Every time the coach sent a bench player in, we check: "
-                "would our tool have picked the same player?")
-    ui.howto(["Pick a game and press <b style='color:inherit'>Play</b>. The line shows how likely your team was to win "
-              "at each moment (above the middle line = favored).",
-              "Each dot on the line is a substitution. Blue dot = the coach made the same call as our tool. "
-              "Orange diamond = we would have sent someone else.",
-              "The cards on the right say who went in, who we'd have picked, and the win chance the "
-              "difference was worth. Tip: press <b style='color:inherit'>Biggest missed call</b>."])
+    st.markdown("## Replay a game: would our tool have made the same calls?")
+    ui.howto(["Pick a game, press <b style='color:inherit'>Play</b>, or step 3 minutes at a time.",
+              "The line is your team's chance of winning. Each dot is a substitution: "
+              "<b style='color:#338ced'>blue</b> = same call as our tool, "
+              "<b style='color:#e76624'>orange</b> = we'd have sent someone else.",
+              "The cards on the right say who should have gone in, and what it was worth."])
     games, timeline, subs = load()
     if games is None:
         st.info("Replay data is missing. Run `python -m src.game_replay` first.")
@@ -246,23 +289,27 @@ def render(team, teams):
     st.session_state.rp_i = min(int(st.session_state.rp_i), len(points) - 1)
 
     big = calls[calls.verdict == "ours"].sort_values("wp_diff", ascending=False)
-    b = st.columns([1, 1, 1.4, 1, 3])
-    playing = st.session_state.rp_play
-    if b[0].button("Pause" if playing else "Play", type="primary",
-                    icon=":material/pause:" if playing else ":material/play_arrow:", width="stretch", key="rp_btn"):
-        st.session_state.rp_play = not playing
-        if not playing and st.session_state.rp_i >= len(points) - 1:
+
+    def go(i):
+        st.session_state.rp_i, st.session_state.rp_play = i, False
+
+    def toggle_play():
+        if not st.session_state.rp_play and st.session_state.rp_i >= len(points) - 1:
             st.session_state.rp_i = 0
-        st.rerun()
-    if b[1].button("Tip-off", icon=":material/first_page:", width="stretch", key="rp_start"):
-        st.session_state.rp_i, st.session_state.rp_play = 0, False
-    if b[2].button("Biggest missed call", icon=":material/bolt:", width="stretch", disabled=big.empty, key="rp_big",
-                   help="Jump to the check-in where our pick would have added the most win chance."):
-        st.session_state.rp_i = points.index(int(big.iloc[0].elapsed))
-        st.session_state.rp_play = False
-    if b[3].button("Final", icon=":material/last_page:", width="stretch", key="rp_end"):
-        st.session_state.rp_i, st.session_state.rp_play = len(points) - 1, False
-    only = b[4].toggle("Show only calls where we differ", key="rp_only")
+        st.session_state.rp_play = not st.session_state.rp_play
+
+    b = st.columns([1.1, 1, 1, 1.5, 2.6], vertical_alignment="center")
+    playing = st.session_state.rp_play
+    b[0].button("Pause" if playing else "Play", type="primary", on_click=toggle_play,
+                icon=":material/pause:" if playing else ":material/play_arrow:", width="stretch", key="rp_btn")
+    b[1].button("3 min", icon=":material/fast_rewind:", width="stretch", key="rp_back",
+                on_click=lambda: go(step_index(points, st.session_state.rp_i, -STEP)), help="Go back 3 minutes")
+    b[2].button("3 min", icon=":material/fast_forward:", width="stretch", key="rp_fwd",
+                on_click=lambda: go(step_index(points, st.session_state.rp_i, STEP)), help="Go forward 3 minutes")
+    b[3].button("Biggest missed call", icon=":material/bolt:", width="stretch", disabled=big.empty, key="rp_big",
+                on_click=lambda: go(points.index(int(big.iloc[0].elapsed))) if not big.empty else None,
+                help="Jump to the substitution where our pick would have added the most win chance.")
+    only = b[4].toggle("Only show calls where we differ", key="rp_only")
 
     @st.fragment(run_every=TICK_SECONDS if st.session_state.rp_play else None)
     def stage():
@@ -276,7 +323,41 @@ def render(team, teams):
         t = points[i]
         final = i == len(points) - 1
         row = wp_at(tl, t)
+        opp_side = g.away_team if side == g.home_team else g.home_team
+        # Quarter by quarter: jump to the end of any quarter; played quarters show their score, win-chance change, calls
+        st.markdown('<div class="feedhead" style="margin-top:.4rem">Quarter by quarter · tap to jump to its end</div>',
+                    unsafe_allow_html=True)
+        per = periods(end)
+        qc = st.columns(len(per))
+        for col, (name, a, z) in zip(qc, per):
+            stop = min(z, end)
+            col.button(name, key=f"rp_q_{name}", width="stretch",
+                       type="primary" if a < t <= stop or (t == 0 and a == 0) else "secondary",
+                       on_click=lambda z=stop: go(int(np.searchsorted(points, z, side="right")) - 1))
+            if t <= a:
+                col.markdown('<div class="qcard muted">Not played yet</div>', unsafe_allow_html=True)
+                continue
+            q = interval_summary(tl, calls, a, min(stop, t), side, g)
+            d = (q["wp_end"] - q["wp_start"]) * 100
+            cls = "up" if d >= 0.5 else "down" if d <= -0.5 else ""
+            calls_txt = f'{q["calls"]} call{"s" if q["calls"] != 1 else ""}' + \
+                (f' · <b class="o">{q["ours"]} we\'d change</b>' if q["ours"] else "")
+            col.markdown(f'<div class="qcard"><div class="qs">{side} {q["own"]}–{q["opp"]} {opp_side}'
+                         f'{" <span>so far</span>" if t < stop else ""}</div>'
+                         f'<div class="qw {cls}">{d:+.0f} pts win chance</div><div class="qn">{calls_txt}</div></div>',
+                         unsafe_allow_html=True)
         st.markdown(scoreboard(g, row, t, teams, final), unsafe_allow_html=True)
+        if t > 0:
+            a = max(0, t - STEP)
+            q = interval_summary(tl, calls, a, t, side, g)
+            d = (q["wp_end"] - q["wp_start"]) * 100
+            calls_txt = "no bench calls" if not q["calls"] else \
+                f'{q["calls"]} bench call{"s" if q["calls"] != 1 else ""}' + \
+                (f', {q["ours"]} we\'d change ({q["gain"] * 100:+.1f} pts)' if q["ours"] else "")
+            st.markdown(f'<div class="lastint"><b>Last 3 minutes</b> ({clock(a)} → {clock(t)}): '
+                        f'{side} {q["own"]}–{q["opp"]} {opp_side} · {side} win chance '
+                        f'<b class="{"up" if d >= 0 else "down"}">{d:+.0f} pts</b> · {calls_txt}</div>',
+                        unsafe_allow_html=True)
         left, right = st.columns([1.75, 1], gap="large")
         with left:
             st.markdown(

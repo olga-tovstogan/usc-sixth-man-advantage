@@ -8,7 +8,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from src.game_replay import EDGE, drama, judge, rank
-from src.replay_ui import clock, period_clock, wp_at
+from src.replay_ui import clock, interval_summary, period_clock, periods, step_index, wp_at
 
 REPO = Path(__file__).resolve().parents[1]
 REPLAY = REPO / "deploy" / "2025-2026" / "replay"
@@ -92,15 +92,44 @@ def test_committed_replay_data_is_consistent():
 def test_replay_tab_plays_and_jumps():
     app = AppTest.from_file(str(REPO / "app.py"), default_timeout=120).run()
     assert not app.exception
-    assert any("What if our tool had been on the bench?" in m.value for m in app.markdown)
+    assert any("Replay a game: would our tool have made the same calls?" in m.value for m in app.markdown)
     assert any('class="sb"' in m.value for m in app.markdown)  # scoreboard
     app.button(key="rp_big").click().run()
     assert not app.exception
     assert any('class="call now"' in m.value for m in app.markdown)  # the jumped-to call is highlighted
-    app.button(key="rp_start").click().run()
+    app.button(key="rp_back").click().run()
+    app.button(key="rp_fwd").click().run()
     assert not app.exception
+    app.button(key="rp_q_Q2").click().run()
+    assert not app.exception
+    assert any('class="qcard"' in m.value for m in app.markdown)  # played quarters summarised
+    assert any("Not played yet" in m.value for m in app.markdown)  # quarters after the playhead stay hidden
+    assert any("Last 3 minutes" in m.value for m in app.markdown)
     other = pd.read_csv(REPLAY / "games.csv", dtype={"game_id": str}).game_id.iloc[3]
     app.selectbox(key="rp_game").set_value(other).run()
     assert not app.exception
     app.toggle(key="rp_only").set_value(True).run()
     assert not app.exception
+
+
+def test_periods_and_steps():
+    assert [p[0] for p in periods(2880)] == ["Q1", "Q2", "Q3", "Q4"]
+    assert [p[0] for p in periods(2880 + 600)] == ["Q1", "Q2", "Q3", "Q4", "OT", "OT2"]
+    pts = [0, 100, 170, 400, 900]
+    assert step_index(pts, 0, 180) == 2 and step_index(pts, 2, 180) == 3
+    assert step_index(pts, 4, 180) == 4 and step_index(pts, 1, -180) == 0
+    assert step_index(pts, 3, 1) == 4  # always moves at least one step
+
+
+def test_interval_summary_from_either_side():
+    tl = pd.DataFrame({"elapsed": [0, 300, 720], "away_score": [0, 10, 20], "home_score": [0, 12, 30],
+                       "wp_home": [.5, .55, .7]})
+    calls = pd.DataFrame({"elapsed": [200, 500, 800], "verdict": ["ours", "match", "ours"],
+                          "wp_diff": [.01, float("nan"), .02]})
+    g = pd.Series({"home_team": "H", "away_team": "A"})
+    h = interval_summary(tl, calls, 0, 720, "H", g)
+    assert (h["own"], h["opp"], h["calls"], h["ours"], h["match"]) == (30, 20, 2, 1, 1)
+    assert h["wp_end"] - h["wp_start"] == pytest.approx(.2) and h["gain"] == pytest.approx(.01)
+    a = interval_summary(tl, calls, 300, 720, "A", g)
+    assert (a["own"], a["opp"], a["calls"]) == (10, 18, 1)
+    assert a["wp_end"] - a["wp_start"] == pytest.approx(-.15)
