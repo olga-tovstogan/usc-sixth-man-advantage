@@ -198,6 +198,12 @@ CHK = _read_json("checks.json")
 BT, LOAD = CHK.get("backtest", {}), CHK.get("minutes_load", {})
 
 
+def wins_txt(x):
+    """Whole wins for coaches: 'about 9 wins', 'about 1 win', 'less than 1 win'."""
+    n = int(abs(x) + 0.5)
+    return "less than 1 win" if n == 0 else f"about {n} win{'s' if n != 1 else ''}"
+
+
 def wins_from(minutes, gain_per_12):
     """Expected wins from shifting close-game minutes, on the headline metric.
 
@@ -335,19 +341,19 @@ if hc[1].button("How to use it", icon=":material/help:", width="stretch", type="
 ui.label("What it's worth")
 league = []
 if DB.get("wins"):
-    league = [(f"≈{DB['wins']:.1f} wins", "League-wide, from giving close-game minutes to the right bench players",
+    league = [(f"+{int(DB['wins'] + 0.5)} wins", "League-wide, from giving close-game minutes to the right bench players",
                "", ui.NAVY),
-              (f"{DB['gap_per_12']:+.1f} pts", "per quarter: the bench players we'd play more beat the ones we'd sit",
+              (f"{DB['gap_per_12']:+.0f} pts", "per quarter: the bench players we'd play more beat the ones we'd sit",
                "", ui.BLUE)]
 if team:
     _mine = default_view()
     _mine = _mine[_mine.team == team]
     _w, _mv, _d, _t = wins_left(_mine)
     if _mv > 0:
-        mine_tile = (f"≈{_w:.1f} wins", f"{TEAMS.get(team, team)}: left on the bench this season",
+        mine_tile = (f"+{int(_w + 0.5)} win{'s' if int(_w + 0.5) != 1 else ''}" if _w >= 0.5 else "Under 1 win", f"{TEAMS.get(team, team)}: left on the bench this season",
                      "", ui.ORANGE)
     else:
-        mine_tile = ("≈0 wins", f"{TEAMS.get(team, team)}: left on the bench this season",
+        mine_tile = ("0 wins", f"{TEAMS.get(team, team)}: left on the bench this season",
                      "", ui.GRAY)
     ui.kpis(league + [mine_tile])
 elif league:
@@ -355,7 +361,7 @@ elif league:
 tab_game, tab_pre, tab_replay, tab_season = st.tabs(["1 · Make the call live", "2 · Pregame card",
                                                      "3 · Watch a game", "4 · Plan the season"])
 # 3: one number every tab points back to
-_gap = f"≈{_w:.1f} wins" if team and _mv > 0 else None
+_gap = wins_txt(_w) if team and _mv > 0 else None
 
 
 def tie_back(text):
@@ -365,7 +371,7 @@ def tie_back(text):
 
 # ---------- Tab 0: Game replay ----------
 with tab_replay:
-    tie_back("One game at a time: this is where the {team}' {gap} left on the bench come from.")
+    tie_back("One game at a time: the {team} left {gap} on the bench this season, and this is where it comes from.")
     replay_ui.render(team, TEAMS)
     ui.next_step("<b>4 · Plan the season</b>: what better minutes are worth in wins.")
 
@@ -375,7 +381,7 @@ game_pick = None
 with tab_game:
     st.markdown('<div class="section-tag">For the coach, on the bench tonight</div>', unsafe_allow_html=True)
     st.markdown("## Who should check in right now?")
-    tie_back("Getting this call right is how the {team} win back the {gap} left on the bench.")
+    tie_back("The {team} left {gap} on the bench this season. Getting this call right is how you win it back.")
     OPP = {"Any opponent lineup": None, "Their starters (3+ on court)": ["3–5 starters"],
            "Their bench (0–2 starters)": ["0–2 starters"]}
     with st.container(border=True):
@@ -510,7 +516,7 @@ with tab_game:
 with tab_pre:
     st.markdown('<div class="section-tag">For the coach, before tip-off</div>', unsafe_allow_html=True)
     st.markdown("## Your close-game list")
-    tie_back("Your plan for winning back the {team}' {gap} left on the bench.")
+    tie_back("Your plan for winning back what the {team} left on the bench: {gap}.")
     if not team:
         st.info("Choose your team above to get the card.")
     elif load_moments() is None:
@@ -544,7 +550,7 @@ with tab_season:
     st.markdown('<div class="section-tag">For the general manager, planning rotations and the roster</div>',
                 unsafe_allow_html=True)
     st.markdown("## Are your close-game minutes going to the right substitutes?")
-    tie_back("Where the {team}' {gap} left on the bench come from, player by player.")
+    tie_back("Player by player: where the {team} left {gap} on the bench.")
     recent = st.radio("Games", ["Whole season", "Last 15 games"], horizontal=True,
                       help="Last 15 games shows recent form: each team's last 15 games.")
     f = ex.merge(roles[roles.bench_game_share >= 0.5][["team", "player"]], on=["team", "player"])
@@ -657,7 +663,7 @@ with tab_season:
             # Reconciles the share above with the minutes we move: the move is capped by the better options' room.
             why = (f'We would move {moved:,.0f} of the {donors.hl_min.sum():,.0f} close-game minutes that went to '
                    f'{", ".join(donors.player.head(3))}{" and others" if len(donors) > 3 else ""}, to '
-                   f'{", ".join(takers.player.head(3))}: worth about <b>{left:.1f} wins</b>. Not more, because '
+                   f'{", ".join(takers.player.head(3))}: worth <b>{wins_txt(left)}</b>. Not more, because '
                    f'{"those players have" if len(takers) > 1 else "that player has"} played only '
                    f'{takers.hl_min.sum():,.0f} close-game minutes and we never more than double that.')
         else:
@@ -683,8 +689,8 @@ with tab_season:
             dw = wins_from(mv, tr.impact - gr.impact)
             sign = "more" if dw >= 0 else "fewer"
             st.markdown(f'<div class="verdict">Moving <b>{mv}</b> close-game minutes from <b>{giver}</b> '
-                        f'({gr.impact:+.1f} per quarter) to <b>{taker}</b> ({tr.impact:+.1f} per quarter): about '
-                        f'<b>{abs(dw):.1f} {sign} wins</b> over a season.</div>', unsafe_allow_html=True)
+                        f'({gr.impact:+.1f} per quarter) to <b>{taker}</b> ({tr.impact:+.1f} per quarter): '
+                        f'<b>{wins_txt(dw)} {sign}</b> over a season.</div>', unsafe_allow_html=True)
             if tr.hl_min < 1 or mv > tr.hl_min:
                 st.warning(f"This more than doubles {taker}'s close-game minutes ({tr.hl_min:,.0f} this season). "
                            "We have no evidence on how players hold up past what they've actually played, so treat "
@@ -703,8 +709,8 @@ with tab_season:
             st.markdown(
                 f'<div class="verdict">When a starter sat with foul trouble, your substitutes played '
                 f'<b>{m_ft:,.0f} minutes</b>. Your team did <b>{pq:+.1f} points per quarter</b> vs similar moments '
-                f'(typical team {ft.pq.median():+.1f}; you rank {rank_ft} of {len(ft)}). Over the season that is about '
-                f'<b>{w:+.1f} wins</b>. {advice}</div>', unsafe_allow_html=True)
+                f'(typical team {ft.pq.median():+.1f}; you rank {rank_ft} of {len(ft)}). Over the season that is '
+                f'<b>{wins_txt(w)} {"gained" if w >= 0 else "lost"}</b>. {advice}</div>', unsafe_allow_html=True)
 
         pick_pool = g[g.team == team]
     else:
@@ -718,7 +724,7 @@ with tab_season:
         w = wins_from(minutes, x.impact - vs_impact)
         tag = ("Solid evidence", BLUE) if ev.get((x.team, x.player), float("nan")) > 0 else ("Thin evidence", "#5b6478")
         return (f'<b>{verb} {x.player}</b> ({TEAMS.get(x.team, x.team)}, {x.impact:+.1f} per quarter, '
-                f'{x.trust:.0%} of minutes in close games): about <b>{w:.1f} wins</b> from {minutes:,.0f} close-game minutes taken from {vs_who} '
+                f'{x.trust:.0%} of minutes in close games): <b>{wins_txt(w)} more</b> from {minutes:,.0f} close-game minutes taken from {vs_who} '
                 f'<span class="tag" style="background:{tag[1]}">{tag[0]}</span>')
 
     if team and (g.team == team).any():
