@@ -465,7 +465,7 @@ with tab_game:
                     lean = "" if max(off, dfn) < 0.5 else ", mostly on defense" if dfn >= off else ", mostly on offense"
                 reason = f"Your team did {best.leverage_lift:+.1f} points per quarter with them in this spot{lean}."
             sure_tag, sure_col = ("Solid evidence", BLUE) if solid else ("Thin evidence", "#5b6478")
-            lineup_txt = {None: "any opponent lineup"}.get(OPP[opp], f"vs. {opp.split(' (')[0].lower()}")
+            lineup_txt = "any opponent lineup" if OPP[opp] is None else f"vs. {opp.split(' (')[0].lower()}"
             wp_html = ""
             if grid is not None and versus:
                 _, dwp, _ = wp_gain(grid, margin, minutes_left * 60, gap)
