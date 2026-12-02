@@ -21,6 +21,7 @@ if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 from src.metrics import summarize as metric_summary  # noqa: E402
 from src import ui_style as ui  # noqa: E402
+from src import replay_ui  # noqa: E402
 from src.decision_value import moment_bands, wp_gain  # noqa: E402
 
 ROOT = REPO / "deploy" / "2025-2026" / "navya"
@@ -312,7 +313,12 @@ if team:
     else:
         ui.kpis([("≈0 wins", f"lost to the Bench Trust Gap this season · {TEAMS.get(team, team)}",
                   "We don't see close-game minutes we would move on your bench with the evidence we have", ui.NAVY)])
-tab_game, tab_pre, tab_season = st.tabs(["During the game", "Pregame card", "After the season"])
+tab_replay, tab_game, tab_pre, tab_season = st.tabs(["▶ Game replay", "During the game", "Pregame card",
+                                                     "After the season"])
+
+# ---------- Tab 0: Game replay ----------
+with tab_replay:
+    replay_ui.render(team, TEAMS)
 
 game_pick = None
 
