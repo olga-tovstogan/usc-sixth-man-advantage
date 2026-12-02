@@ -6,17 +6,17 @@ Welcome. This is the USC MSBA Sixth Man Advantage submission (deck and repo lock
 
 These are light norms so nobody's work gets overwritten, not rules about who does what.
 
-- Make your own branch from `olga-dashboard` and open a pull request back into it. That way everyone can see and discuss a change before it lands. Please don't push to `main`.
+- Make your own branch from `work-combined` and open a pull request back into it. That way everyone can see and discuss a change before it lands. Please don't push to `main`.
 
 ```bash
 git fetch origin
-git switch -c yourname/short-topic origin/olga-dashboard
+git switch -c yourname/short-topic origin/work-combined
 # ...work, run the checks below...
 git push -u origin yourname/short-topic
-# then open a PR on GitHub with base = olga-dashboard
+# then open a PR on GitHub with base = work-combined
 ```
 
-- Pull (`git pull --rebase origin olga-dashboard`) before you start, and keep PRs focused so they're easy to review.
+- Pull (`git pull --rebase origin work-combined`) before you start, and keep PRs focused so they're easy to review.
 - If you see a better angle on the metric or the main dashboard view, say so in the team chat. Those choices shape the deck, so it helps to decide them together.
 - A suggested rhythm: new features by Wednesday noon, then polish and rehearsal until the Thursday noon lock.
 - `AGENTS.md` lists the data rules (also read by AI assistants): supplied data only, no raw or derived event data in Git, never fabricate results.
