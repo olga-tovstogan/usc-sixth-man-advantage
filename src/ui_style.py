@@ -146,6 +146,7 @@ h4 {{ font-size:1.05rem !important; font-weight:700 !important; }}
 .stButton button[kind="primary"] {{ background:{ORANGE}; border-color:{ORANGE}; color:#fff; }}
 .stButton button[kind="primary"] p {{ color:#fff; font-weight:700; }}
 .stButton button[kind="primary"]:hover {{ background:{EYEBROW}; border-color:{EYEBROW}; color:#fff; }}
+.stButton button[kind="primary"]:disabled {{ background:{ORANGE}; opacity:.35; cursor:not-allowed; }}
 /* Basketball texture on the "How to use it" button only */
 .st-key-how_to_use button {{ background:{BALL} !important; border:1px solid #8f3f14 !important; color:#fff;
   box-shadow:inset 0 -2px 0 rgba(0,0,0,.18), 0 2px 6px rgba(120,50,10,.25); }}
