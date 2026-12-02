@@ -73,7 +73,7 @@ def chart(tl, calls, side, g, now=None):
                                                   opacity=1).encode(
             x="min:Q", y="wp:Q",
             color=alt.Color("what:N", scale=alt.Scale(domain=[MATCH, OURS], range=[ui.BLUE, ui.ORANGE]),
-                            legend=alt.Legend(orient="top", title=None)),
+                            legend=alt.Legend(orient="top", title=None, labelLimit=0)),
             tooltip=[alt.Tooltip("call:N", title="Coach"), alt.Tooltip("pick:N", title="Our pick")]))
     if now is not None:  # the bench call the user stepped to
         layers.append(alt.Chart(pd.DataFrame({"min": [now / 60]})).mark_rule(color=ui.GOLD, strokeWidth=3)
