@@ -5,6 +5,7 @@ The competition allows and encourages AI tools and asks teams to disclose them. 
 | Tool | Used by | What it did |
 |---|---|---|
 | Claude (Anthropic), via Claude Code | navya | Wrote and refactored most of the Python code (data pipeline, win-probability model, metric, tests, Streamlit dashboard), ran the analyses and checks, drafted documentation and dashboard wording, and reviewed the work against the case prompt and rulebook. |
+| Claude (Anthropic) | team | Drafted the first version of the presentation slides. The team edited the deck and wrote and owns the final content. |
 
 **How we kept control of the work**
 
