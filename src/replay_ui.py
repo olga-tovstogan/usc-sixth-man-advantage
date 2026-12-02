@@ -43,7 +43,7 @@ def period_clock(period, remaining):
 
 def game_label(g):
     ot = " · OT" if g.overtime else ""
-    date = pd.Timestamp(g.date).strftime("%b %-d")
+    date = pd.Timestamp(g.date).strftime("%b %-d, %Y")
     return f"{g.away_team} {g.away_score} at {g.home_team} {g.home_score} · {date}{ot}"
 
 
