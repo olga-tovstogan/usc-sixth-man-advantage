@@ -84,7 +84,8 @@ def chart(tl, calls, side, g, now=None):
 def call_line(c):
     """One short line per bench call: when, what the coach did, what we'd do, what it was worth."""
     margin = "tied" if c.margin == 0 else f"{'up' if c.margin > 0 else 'down'} {abs(c.margin)}"
-    when = f"**{period_clock(c.period, c.remaining_seconds)}, {margin}**"
+    tag = REASON.get(c.reason)
+    when = f"**{period_clock(c.period, c.remaining_seconds)}, {margin}**" + (f" · :gray-badge[{tag}]" if tag else "")
     did = f"{c.player_in} in for {c.player_out}"
     if c.verdict == "ours":
         worth = f" ({c.wp_diff * 100:+.1f} pts win chance)" if c.wp_diff >= 0.0005 else ""
