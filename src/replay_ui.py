@@ -53,7 +53,7 @@ def wp_at(tl, t):
     return tl.iloc[max(i, 0)]
 
 
-def chart(tl, calls, side, g, now=None):
+def chart(tl, calls, side, g, now=None, narrow=False):
     """The whole game's win chance for `side`, with that team's judged bench calls marked on the line."""
     flip = side == g.away_team
     d = tl.assign(wp=1 - tl.wp_home if flip else tl.wp_home, min=tl.elapsed / 60)
@@ -61,7 +61,7 @@ def chart(tl, calls, side, g, now=None):
     x = alt.X("min:Q", scale=alt.Scale(domain=[0, end], nice=False), title=None,
               axis=alt.Axis(values=[0, 12, 24, 36, 48], labelExpr="datum.value == 0 ? 'Tip-off' : "
                                                                    "'End Q' + (datum.value / 12)"))
-    y = alt.Y("wp:Q", scale=alt.Scale(domain=[0, 1]), title=f"{side} win chance",
+    y = alt.Y("wp:Q", scale=alt.Scale(domain=[0, 1]), title="Win chance" if narrow else f"{side} win chance",
               axis=alt.Axis(format="%", values=[0, .5, 1]))
     half = alt.Chart(pd.DataFrame({"y": [.5]})).mark_rule(color=ui.MUTED, strokeDash=[4, 4]).encode(y="y:Q")
     line = alt.Chart(d).mark_line(interpolate="step-after", color=ui.NAVY, strokeWidth=2).encode(x=x, y=y)
@@ -78,12 +78,18 @@ def chart(tl, calls, side, g, now=None):
                                                   opacity=1).encode(
             x="min:Q", y="wp:Q",
             color=alt.Color("what:N", scale=alt.Scale(domain=[MATCH, OURS], range=[ui.BLUE, ui.ORANGE]),
-                            legend=alt.Legend(orient="top", title=None, labelLimit=0)),
+                            legend=alt.Legend(orient="top", title=None, labelLimit=0,
+                                             direction="vertical" if narrow else "horizontal")),
             tooltip=[alt.Tooltip("call:N", title="Coach"), alt.Tooltip("pick:N", title="Our pick")]))
     if now is not None:  # the bench call the user stepped to
         layers.append(alt.Chart(pd.DataFrame({"min": [now / 60]})).mark_rule(color=ui.GOLD, strokeWidth=3)
                       .encode(x="min:Q"))
     return ui.altair_theme(alt.layer(*layers).properties(height=260))
+
+
+def _chart(key, tl, calls, side, g, now=None):
+    ui.by_width(f"wp_{key}", lambda: st.altair_chart(chart(tl, calls, side, g, now), width="stretch"),
+                lambda: st.altair_chart(chart(tl, calls, side, g, now, narrow=True), width="stretch"))
 
 
 def wp_words(x):
@@ -129,7 +135,7 @@ def step_view(tl, calls, side, g, state_key, widget_prefix):
     @st.fragment(run_every=PLAY_SECONDS if playing else None)
     def view():
         if not len(calls):
-            st.altair_chart(chart(tl, calls, side, g), width="stretch")
+            _chart(f"{state_key}_empty", tl, calls, side, g)
             return
         st.session_state.setdefault(key, 0)
         st.session_state[key] = min(st.session_state[key], len(calls) - 1)
@@ -176,7 +182,7 @@ def _step(tl, calls, side, g, key, play, widget_prefix):
         b[3].markdown(f"**Bench call {i + 1} of {len(calls)}** · {side} {int(mine_pts)}, {opp} {int(opp_pts)}")
         st.markdown(call_line(c)[2:])
         st.markdown(result_line(c))
-    st.altair_chart(chart(tl, calls, side, g, c.elapsed), width="stretch")
+    _chart(widget_prefix, tl, calls, side, g, c.elapsed)
 
 
 def render(team, teams):
