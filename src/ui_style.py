@@ -7,82 +7,91 @@ from html import escape
 
 import streamlit as st
 
-CARDINAL, GOLD, NAVY = "#8c1d24", "#f2c14e", "#14213d"
+CARDINAL, GOLD, NAVY = "#8c1d24", "#f2c14e", "#0f172a"
 BLUE, ORANGE, GRAY = "#2a78d6", "#eb6834", "#c3c2b7"
-INK, INK2, MUTED, GRID = "#111111", "#4a4944", "#898781", "#e6e4dc"
+INK, INK2, MUTED, GRID = "#0f172a", "#334155", "#64748b", "#eef0f3"
+LINE, SOFT = "#e2e5ea", "#f8f9fb"
 FONT = '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif'
-HEAD = '"Plus Jakarta Sans", ' + FONT
+SERIF = '"Source Serif 4", Georgia, "Times New Roman", serif'
+HEAD = FONT
 
 _CSS = f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
-:root {{ --card:#fff; --line:rgba(17,17,17,.08); --ease:cubic-bezier(.2,.7,.2,1);
-  --shadow:0 1px 2px rgba(20,33,61,.06),0 6px 18px rgba(20,33,61,.07);
-  --shadow-hover:0 2px 4px rgba(20,33,61,.08),0 12px 30px rgba(20,33,61,.13); }}
-html, body, .stApp, p, li, label, input, button, select {{ font-family:{FONT}; }}
-.stApp {{ background:#f7f6f2; color:{INK}; }}
-.block-container {{ max-width:1180px; padding-top:2.2rem; }}
-h1, h2, h3, h4 {{ font-family:{HEAD} !important; letter-spacing:-.02em; color:{NAVY} !important; }}
-h2 {{ font-size:1.5rem !important; font-weight:800 !important; }}
-h3 {{ font-size:1.18rem !important; font-weight:700 !important; }}
-.stMarkdown p, .stMarkdown li {{ font-size:1.02rem; line-height:1.55; }}
-@keyframes fadeUp {{ from {{opacity:0; transform:translateY(8px);}} to {{opacity:1; transform:none;}} }}
-[data-testid="stElementContainer"] {{ animation:fadeUp .45s var(--ease) both; }}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap');
+:root {{ --card:#fff; --line:{LINE}; --soft:{SOFT}; }}
+html, body, .stApp, p, li, label, input, button, select, textarea,
+[data-testid="stMarkdownContainer"] {{ font-family:{FONT}; }}
+.stApp {{ background:#fff; color:{INK}; font-feature-settings:"tnum" 1, "cv11" 1; }}
+header[data-testid="stHeader"] {{ background:transparent; height:0; }}
+.stAppDeployButton, [data-testid="stToolbar"], [data-testid="stDecoration"] {{ display:none !important; }}
+.block-container {{ max-width:1240px; padding-top:1.6rem; padding-bottom:4rem; }}
+h1, h2, h3, h4 {{ font-family:{FONT} !important; letter-spacing:-.015em; color:{INK} !important; }}
+h2 {{ font-family:{SERIF} !important; font-size:1.85rem !important; font-weight:700 !important; letter-spacing:-.01em;
+  line-height:1.2 !important; padding-top:.2rem !important; }}
+h3 {{ font-size:1.2rem !important; font-weight:700 !important; }}
+h4 {{ font-size:1.02rem !important; font-weight:700 !important; }}
+.stMarkdown p, .stMarkdown li {{ font-size:1.03rem; line-height:1.6; color:{INK2}; }}
+.stMarkdown b, .stMarkdown strong {{ color:{INK}; font-weight:650; }}
+.stCaption p, [data-testid="stCaptionContainer"] p {{ color:{MUTED} !important; font-size:.9rem !important; }}
 @media (prefers-reduced-motion: reduce) {{ * {{ animation:none !important; transition:none !important; }} }}
 
-.hero {{ border-radius:22px; padding:26px 32px 24px; color:#fff; margin-bottom:16px;
-  background:radial-gradient(circle at 90% 10%, rgba(242,193,78,.42), transparent 34%),
-             linear-gradient(130deg, #1b1f3b 0%, {NAVY} 42%, {CARDINAL} 100%);
-  box-shadow:0 14px 36px rgba(20,33,61,.28); }}
-.hero .eyebrow {{ font:700 .74rem/1 {FONT}; letter-spacing:.16em; text-transform:uppercase; color:{GOLD};
-  margin-bottom:12px; }}
-.hero h1 {{ color:#fff !important; font-size:2.5rem; line-height:1.08; margin:0 0 10px; padding:0; }}
-.hero p {{ color:rgba(255,255,255,.9); font-size:1.12rem; font-weight:500; max-width:820px; margin:0; }}
-.hero b {{ color:{GOLD}; }}
+/* Masthead */
+.mast {{ border-bottom:1px solid var(--line); padding:0 0 22px; margin:0 0 6px; }}
+.mast .eyebrow {{ font:700 .78rem/1 {FONT}; letter-spacing:.16em; text-transform:uppercase; color:{CARDINAL}; }}
+.mast h1 {{ font-family:{SERIF} !important; font-size:3.1rem; line-height:1.04; font-weight:700; margin:.55rem 0 .6rem;
+  padding:0; letter-spacing:-.02em; }}
+.mast p {{ font-size:1.25rem; line-height:1.5; color:{INK2}; max-width:860px; margin:0; }}
 
-.kpis {{ display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; margin:2px 0 14px; }}
-@media (max-width:900px) {{ .kpis {{ grid-template-columns:1fr 1fr; }} }}
-.kpi {{ background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 18px;
-  box-shadow:var(--shadow); border-top:4px solid var(--c); transition:transform .25s var(--ease), box-shadow .25s var(--ease); }}
-.kpi:hover {{ transform:translateY(-3px); box-shadow:var(--shadow-hover); }}
-.kpi .num {{ font:800 2rem/1.05 {HEAD}; color:{NAVY}; }}
-.kpi .lbl {{ font-size:.92rem; color:{INK2}; margin-top:6px; line-height:1.4; font-weight:500; }}
-.kpi .sub {{ font-size:.8rem; color:{MUTED}; margin-top:4px; }}
+/* Headline numbers: one band, hairline dividers */
+.kpis {{ display:grid; grid-template-columns:repeat(var(--n, 3), 1fr); border:1px solid var(--line); border-radius:14px;
+  background:#fff; margin:14px 0 22px; overflow:hidden; }}
+@media (max-width:900px) {{ .kpis {{ grid-template-columns:1fr; }} }}
+.kpi {{ padding:20px 24px 18px; border-left:1px solid var(--line); position:relative; }}
+.kpi:first-child {{ border-left:none; }}
+.kpi::before {{ content:""; position:absolute; left:24px; top:0; width:36px; height:3px; background:var(--c); }}
+.kpi .num {{ font:700 2.35rem/1.05 {FONT}; color:{INK}; letter-spacing:-.02em; }}
+.kpi .lbl {{ font-size:.98rem; color:{INK}; margin-top:8px; line-height:1.4; font-weight:600; }}
+.kpi .sub {{ font-size:.86rem; color:{MUTED}; margin-top:5px; line-height:1.45; }}
 
-.answer {{ background:var(--card); border-radius:18px; padding:20px 24px; box-shadow:var(--shadow);
-  border:1px solid var(--line); border-left:6px solid var(--c, {BLUE}); margin:10px 0 14px; }}
-.answer .ctx {{ font-size:.85rem; color:{MUTED}; text-transform:uppercase; letter-spacing:.08em; font-weight:700; }}
-.answer .main {{ font:700 1.45rem/1.35 {HEAD}; color:{NAVY}; margin:6px 0 8px; }}
-.answer .wp {{ display:inline-block; background:#eef4fd; color:{BLUE}; border-radius:12px; padding:8px 14px;
-  font:800 1.25rem/1.2 {HEAD}; margin:4px 10px 6px 0; }}
-.answer .wp.neg {{ background:#fdf0ea; color:{ORANGE}; }}
-.answer .detail {{ color:{INK2}; font-size:1rem; line-height:1.5; }}
-.tag {{ display:inline-block; padding:.18rem .65rem; border-radius:999px; font-weight:700; font-size:.82rem; color:#fff; }}
-.verdict {{ background:var(--card); border-radius:16px; padding:16px 20px; border:1px solid var(--line);
-  box-shadow:var(--shadow); font-size:1.05rem; line-height:1.6; margin:6px 0 10px; }}
-.tile {{ background:var(--card); border-radius:16px; padding:16px 18px; border:1px solid var(--line);
-  box-shadow:var(--shadow); height:100%; }}
-.tile .num {{ font:800 2.2rem/1.1 {HEAD}; color:{NAVY}; }}
+/* Cards */
+.answer {{ background:#fff; border-radius:14px; padding:22px 26px; border:1px solid var(--line);
+  border-left:4px solid var(--c, {BLUE}); margin:12px 0 16px; }}
+.answer .ctx {{ font-size:.8rem; color:{MUTED}; text-transform:uppercase; letter-spacing:.1em; font-weight:700; }}
+.answer .main {{ font:700 1.7rem/1.3 {SERIF}; color:{INK}; margin:8px 0 10px; }}
+.answer .wp {{ display:inline-block; color:{BLUE}; font:800 1.35rem/1.2 {FONT}; margin:2px 10px 6px 0; }}
+.answer .wp.neg {{ color:{ORANGE}; }}
+.answer .detail {{ color:{INK2}; font-size:1.02rem; line-height:1.55; }}
+.tag {{ display:inline-block; padding:.16rem .6rem; border-radius:6px; font-weight:700; font-size:.78rem; color:#fff;
+  letter-spacing:.02em; }}
+.verdict {{ background:var(--soft); border-radius:12px; padding:16px 20px; border:1px solid var(--line);
+  font-size:1.03rem; line-height:1.6; margin:8px 0 12px; color:{INK2}; }}
+.tile {{ background:#fff; border-radius:12px; padding:18px 20px; border:1px solid var(--line); height:100%; }}
+.tile .num {{ font:700 2.2rem/1.1 {FONT}; color:{INK}; letter-spacing:-.02em; }}
 .tile .lbl {{ font-size:.95rem; color:{INK2}; margin-top:.3rem; line-height:1.4; }}
-.small {{ color:{INK2}; font-size:.92rem; line-height:1.5; }}
-.section-tag {{ display:inline-block; background:{NAVY}; color:#fff; font-weight:700; font-size:.78rem;
-  letter-spacing:.06em; text-transform:uppercase; padding:.3rem .8rem; border-radius:999px; margin:.4rem 0 .4rem; }}
+.small {{ color:{MUTED}; font-size:.9rem; line-height:1.5; }}
+.section-tag {{ font:700 .78rem/1 {FONT}; letter-spacing:.16em; text-transform:uppercase; color:{CARDINAL};
+  margin:1.4rem 0 .1rem; }}
 .chips {{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 10px; }}
-.chip {{ background:var(--card); border:1px solid var(--line); border-radius:999px; padding:6px 13px;
-  font-size:.84rem; color:{INK2}; box-shadow:var(--shadow); }}
-.chip b {{ color:{NAVY}; }}
+.chip {{ background:var(--soft); border:1px solid var(--line); border-radius:8px; padding:6px 12px;
+  font-size:.86rem; color:{INK2}; }}
+.chip b {{ color:{INK}; }}
 
-[data-testid="stTabs"] [role="tablist"] {{ gap:6px; border-bottom:1px solid var(--line); }}
-[data-testid="stTab"] {{ border-radius:12px 12px 0 0; padding:10px 18px !important; }}
-[data-testid="stTab"] p {{ font-family:{HEAD}; font-weight:800 !important; font-size:1.08rem !important; color:{INK2}; }}
-[data-testid="stTab"][aria-selected="true"] p {{ color:{CARDINAL}; }}
-[data-testid="stTab"]:hover {{ background:rgba(140,29,36,.06); }}
-[data-testid="stVerticalBlockBorderWrapper"] {{ border-radius:18px !important; background:var(--card);
-  box-shadow:var(--shadow); }}
-[data-testid="stExpander"] details {{ border-radius:14px; border:1px solid var(--line); background:var(--card); }}
-[data-testid="stExpander"] summary p {{ font-weight:700; }}
-.stButton button {{ border-radius:11px; font-weight:600; }}
-[data-baseweb="select"] > div {{ border-radius:10px !important; }}
+/* Streamlit chrome */
+[data-testid="stTabs"] [role="tablist"] {{ gap:28px; border-bottom:1px solid var(--line); }}
+[data-testid="stTab"] {{ padding:12px 0 !important; background:transparent !important; }}
+[data-testid="stTab"] p {{ font-weight:600 !important; font-size:1.08rem !important; color:{MUTED}; }}
+[data-testid="stTab"][aria-selected="true"] p {{ color:{INK}; }}
+[data-baseweb="tab-highlight"] {{ background:{CARDINAL} !important; height:3px !important; }}
+[data-baseweb="tab-border"] {{ display:none; }}
+[data-testid="stVerticalBlockBorderWrapper"] {{ border-radius:14px !important; border-color:var(--line) !important; }}
+[data-testid="stExpander"] details {{ border-radius:12px; border:1px solid var(--line); background:#fff; }}
+[data-testid="stExpander"] summary p {{ font-weight:600; color:{INK}; }}
+.stButton button {{ border-radius:10px; font-weight:600; border-color:var(--line); min-height:2.6rem; }}
+.stButton button[kind="primary"] {{ background:{INK}; border-color:{INK}; }}
+.stButton button[kind="primary"]:hover {{ background:{CARDINAL}; border-color:{CARDINAL}; }}
+[data-baseweb="select"] > div {{ border-radius:10px !important; background:#fff !important; border-color:var(--line) !important; }}
+[data-testid="stWidgetLabel"] p {{ font-weight:600 !important; color:{INK} !important; font-size:.92rem !important; }}
+[data-testid="stVegaLiteChart"] {{ background:#fff; }}
 </style>
 """
 
@@ -92,7 +101,7 @@ def inject():
 
 
 def hero(eyebrow, title, claim_html):
-    st.markdown(f'<div class="hero"><div class="eyebrow">{escape(eyebrow)}</div><h1>{escape(title)}</h1>'
+    st.markdown(f'<div class="mast"><div class="eyebrow">{escape(eyebrow)}</div><h1>{escape(title)}</h1>'
                 f'<p>{claim_html}</p></div>', unsafe_allow_html=True)
 
 
@@ -101,7 +110,7 @@ def kpis(items):
     cards = "".join(f'<div class="kpi" style="--c:{c}"><div class="num">{escape(n)}</div>'
                     f'<div class="lbl">{escape(lbl)}</div><div class="sub">{escape(sub)}</div></div>'
                     for n, lbl, sub, c in items)
-    st.markdown(f'<div class="kpis">{cards}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="kpis" style="--n:{len(items)}">{cards}</div>', unsafe_allow_html=True)
 
 
 def chips(items):
@@ -111,5 +120,6 @@ def chips(items):
 
 def altair_theme(chart):
     return chart.configure_view(stroke=None).configure_axis(
-        labelColor=INK2, titleColor=INK2, labelFontSize=12, titleFontSize=13, labelFont="Inter",
-        titleFont="Inter", domainColor=GRAY, tickColor=GRAY, gridColor=GRID)
+        labelColor=MUTED, titleColor=INK2, labelFontSize=13, titleFontSize=13, labelFont="Inter",
+        titleFont="Inter", titleFontWeight=600, domainColor=LINE, tickColor=LINE, gridColor=GRID).configure(
+        background="#ffffff", font="Inter")

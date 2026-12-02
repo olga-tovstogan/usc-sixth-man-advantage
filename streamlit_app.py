@@ -6,5 +6,5 @@ app.py still runs the older coach's detailed tool locally, from data/processed.
 
 import streamlit as st
 
-st.navigation([st.Page("pages/1_Bench_trust.py", title="Bench trust", icon="🏀", default=True)],
+st.navigation([st.Page("pages/1_Bench_trust.py", title="Bench trust", icon=":material/sports_basketball:", default=True)],
               position="hidden").run()

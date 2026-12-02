@@ -26,38 +26,37 @@ TICK_SECONDS, TICK_STEP = 0.45, 2
 
 CSS = f"""
 <style>
-.sb {{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:1rem;padding:1.1rem 1.4rem;
-  border-radius:18px;background:linear-gradient(120deg,{ui.NAVY} 0%,#1f2f57 55%,{ui.CARDINAL} 130%);
-  color:#fff;box-shadow:0 10px 30px rgba(20,33,61,.25);}}
+.sb {{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:1rem;padding:1.3rem 1.6rem 1.1rem;
+  border-radius:14px;background:{ui.NAVY};color:#fff;margin-top:.4rem;}}
 .sb .tm {{display:flex;flex-direction:column;}}
 .sb .tm.r {{align-items:flex-end;text-align:right;}}
-.sb .ab {{font:800 .8rem/1 Inter,sans-serif;letter-spacing:.14em;opacity:.75;}}
-.sb .nm {{font:700 1.05rem/1.2 "Plus Jakarta Sans",Inter,sans-serif;margin-top:.15rem;}}
-.sb .pts {{font:800 3.1rem/1 "Plus Jakarta Sans",Inter,sans-serif;font-variant-numeric:tabular-nums;margin-top:.3rem;}}
-.sb .mid {{text-align:center;}}
-.sb .clk {{font:800 1.5rem/1 Inter,sans-serif;font-variant-numeric:tabular-nums;color:{ui.GOLD};}}
-.sb .lbl {{font:600 .72rem/1 Inter,sans-serif;letter-spacing:.12em;opacity:.7;margin-top:.35rem;}}
-.wpbar {{grid-column:1 / -1;display:flex;height:12px;border-radius:99px;overflow:hidden;background:#ffffff22;}}
+.sb .ab {{font:700 .74rem/1 Inter,sans-serif;letter-spacing:.16em;color:#94a3b8;}}
+.sb .nm {{font:600 1.05rem/1.2 Inter,sans-serif;margin-top:.35rem;color:#e2e8f0;}}
+.sb .pts {{font:700 3.4rem/1 Inter,sans-serif;font-variant-numeric:tabular-nums;margin-top:.35rem;letter-spacing:-.02em;}}
+.sb .mid {{text-align:center;padding-bottom:.35rem;}}
+.sb .clk {{font:700 1.6rem/1 Inter,sans-serif;font-variant-numeric:tabular-nums;color:#fff;}}
+.sb .lbl {{font:600 .72rem/1 Inter,sans-serif;letter-spacing:.14em;color:#94a3b8;margin-top:.45rem;text-transform:uppercase;}}
+.wpbar {{grid-column:1 / -1;display:flex;height:8px;border-radius:99px;overflow:hidden;background:#ffffff1a;margin-top:.5rem;}}
 .wpbar div {{transition:width .35s ease;}}
-.wpl {{grid-column:1 / -1;display:flex;justify-content:space-between;font:600 .85rem Inter,sans-serif;
-  margin-top:-.55rem;opacity:.92;}}
-.feed {{display:flex;flex-direction:column;gap:.55rem;}}
-.call {{border:1px solid {ui.GRID};border-left:5px solid var(--c);border-radius:12px;padding:.6rem .8rem;
-  background:#fff;animation:pop .35s ease;}}
-.call .top {{display:flex;justify-content:space-between;font:600 .75rem Inter,sans-serif;color:{ui.MUTED};
-  letter-spacing:.04em;}}
-.call .who {{font:600 .98rem/1.35 Inter,sans-serif;color:{ui.INK};margin-top:.2rem;}}
-.call .small {{font:500 .78rem Inter,sans-serif;color:{ui.MUTED};}}
-.call .alt {{font:500 .9rem/1.35 Inter,sans-serif;color:{ui.INK2};margin-top:.15rem;}}
-.call .gain {{display:inline-block;font:800 .85rem Inter,sans-serif;color:#fff;background:{ui.ORANGE};
-  border-radius:99px;padding:.1rem .55rem;margin-left:.3rem;}}
-.call.now {{box-shadow:0 0 0 3px {ui.GOLD}88;}}
-.tmchip {{display:inline-block;font:800 .7rem Inter,sans-serif;letter-spacing:.08em;color:#fff;
-  background:{ui.NAVY};border-radius:6px;padding:.08rem .4rem;margin-right:.35rem;}}
-.legend {{display:flex;flex-wrap:wrap;gap:1rem;font:500 .85rem Inter,sans-serif;color:{ui.INK2};margin:.2rem 0 .4rem;}}
-.legend span::before {{content:"";display:inline-block;width:11px;height:11px;margin-right:.35rem;
-  background:var(--c);border-radius:var(--r);vertical-align:-1px;transform:var(--t);}}
-@keyframes pop {{from {{opacity:0;transform:translateY(-6px);}} to {{opacity:1;transform:none;}}}}
+.wpl {{grid-column:1 / -1;display:flex;justify-content:space-between;font:600 .88rem Inter,sans-serif;
+  margin-top:-.45rem;color:#cbd5e1;font-variant-numeric:tabular-nums;}}
+.wpl b {{color:#fff;}}
+.feedhead {{font:700 .78rem/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:{ui.MUTED};
+  margin:.2rem 0 .7rem;}}
+.feed {{display:flex;flex-direction:column;gap:.5rem;}}
+.call {{border:1px solid {ui.LINE};border-left:4px solid var(--c);border-radius:10px;padding:.65rem .85rem;
+  background:#fff;}}
+.call .top {{font:600 .76rem Inter,sans-serif;color:{ui.MUTED};letter-spacing:.02em;}}
+.call .who {{font:600 1rem/1.35 Inter,sans-serif;color:{ui.INK};margin-top:.25rem;}}
+.call .alt {{font:500 .92rem/1.4 Inter,sans-serif;color:{ui.INK2};margin-top:.15rem;}}
+.call .small {{font:500 .8rem Inter,sans-serif;color:{ui.MUTED};}}
+.call .gain {{font:700 .92rem Inter,sans-serif;color:{ui.ORANGE};margin-left:.35rem;}}
+.call.now {{background:{ui.SOFT};box-shadow:0 0 0 2px {ui.INK}22;}}
+.tmchip {{display:inline-block;font:700 .7rem Inter,sans-serif;letter-spacing:.06em;color:{ui.INK};
+  background:{ui.SOFT};border:1px solid {ui.LINE};border-radius:5px;padding:.05rem .35rem;margin-right:.4rem;}}
+.legend {{display:flex;flex-wrap:wrap;gap:1.1rem;font:500 .86rem Inter,sans-serif;color:{ui.INK2};margin:.9rem 0 .2rem;}}
+.legend span::before {{content:"";display:inline-block;width:10px;height:10px;margin-right:.4rem;
+  background:var(--c);border-radius:var(--r);vertical-align:0;transform:var(--t);}}
 </style>
 """
 
@@ -108,7 +107,7 @@ def wp_at(tl, t):
 
 def scoreboard(g, row, t, teams, final):
     home_wp = float(row.wp_home)
-    lbl = "FINAL" if final else "WIN CHANCE NOW"
+    lbl = "Win chance at the buzzer" if final else "Win chance now"
     return (f'<div class="sb">'
             f'<div class="tm"><span class="ab">{g.away_team} · AWAY</span>'
             f'<span class="nm">{escape(teams.get(g.away_team, g.away_team))}</span>'
@@ -118,10 +117,10 @@ def scoreboard(g, row, t, teams, final):
             f'<div class="tm r"><span class="ab">HOME · {g.home_team}</span>'
             f'<span class="nm">{escape(teams.get(g.home_team, g.home_team))}</span>'
             f'<span class="pts">{int(row.home_score)}</span></div>'
-            f'<div class="wpbar"><div style="width:{(1 - home_wp) * 100:.1f}%;background:{ui.GOLD}"></div>'
-            f'<div style="width:{home_wp * 100:.1f}%;background:#ffffffcc"></div></div>'
-            f'<div class="wpl"><span>{g.away_team} {(1 - home_wp) * 100:.0f}%</span><span>{lbl}</span>'
-            f'<span>{g.home_team} {home_wp * 100:.0f}%</span></div></div>')
+            f'<div class="wpbar"><div style="width:{(1 - home_wp) * 100:.1f}%;background:#94a3b8"></div>'
+            f'<div style="width:{home_wp * 100:.1f}%;background:#fff"></div></div>'
+            f'<div class="wpl"><span><b>{(1 - home_wp) * 100:.0f}%</b> {g.away_team}</span><span style="text-transform:uppercase;letter-spacing:.12em;font-size:.74rem">{lbl}</span>'
+            f'<span>{g.home_team} <b>{home_wp * 100:.0f}%</b></span></div></div>')
 
 
 def chart(tl, calls, t, end, side, g):
@@ -143,12 +142,12 @@ def chart(tl, calls, t, end, side, g):
     y = alt.Y("wp:Q", scale=alt.Scale(domain=[0, 1]), title=f"{side} win chance",
               axis=alt.Axis(format="%", values=[0, .25, .5, .75, 1]))
     base = alt.Chart(played).encode(x=x)
-    area_hi = base.mark_area(interpolate="step-after", color=ui.BLUE, opacity=.16).encode(
+    area_hi = base.mark_area(interpolate="step-after", color=ui.BLUE, opacity=.10).encode(
         y=alt.Y("hi:Q", scale=alt.Scale(domain=[0, 1])), y2=alt.datum(.5))
-    area_lo = base.mark_area(interpolate="step-after", color=ui.ORANGE, opacity=.16).encode(
+    area_lo = base.mark_area(interpolate="step-after", color=ui.ORANGE, opacity=.10).encode(
         y=alt.Y("lo:Q", scale=alt.Scale(domain=[0, 1])), y2=alt.datum(.5))
     half = alt.Chart(pd.DataFrame({"y": [.5]})).mark_rule(color=ui.MUTED, strokeDash=[4, 4]).encode(y="y:Q")
-    line = base.mark_line(interpolate="step-after", color=ui.NAVY, strokeWidth=2.4).encode(
+    line = base.mark_line(interpolate="step-after", color=ui.INK, strokeWidth=2).encode(
         y=y, tooltip=[alt.Tooltip("score:N", title="Score (away-home)"),
                       alt.Tooltip("wp:Q", title=f"{side} win chance", format=".0%")])
     layers = [area_hi, area_lo, half, line]
@@ -175,9 +174,9 @@ def chart(tl, calls, t, end, side, g):
                      alt.Tooltip("what:N", title="Verdict"), alt.Tooltip("pick:N", title="Our pick"),
                      alt.Tooltip("gain:Q", title="Win chance difference", format="+.1%")]))
     now = pd.DataFrame({"min": [t / 60], "wp": [float(played.wp.iloc[-1])]})
-    layers.append(alt.Chart(now).mark_rule(color=ui.GOLD, strokeWidth=3).encode(x="min:Q"))
-    layers.append(alt.Chart(now).mark_point(filled=True, size=320, color=ui.GOLD, stroke=ui.NAVY,
-                                            strokeWidth=2.5, opacity=1).encode(x="min:Q", y="wp:Q"))
+    layers.append(alt.Chart(now).mark_rule(color=ui.INK, strokeWidth=1, strokeDash=[2, 3]).encode(x="min:Q"))
+    layers.append(alt.Chart(now).mark_point(filled=True, size=200, color=ui.INK, stroke="white",
+                                            strokeWidth=3, opacity=1).encode(x="min:Q", y="wp:Q"))
     return ui.altair_theme(alt.layer(*layers).properties(height=380))
 
 
@@ -195,7 +194,7 @@ def call_card(c, live):
                 f'<span class="small">{c.pick_lift:+.1f} vs {c.coach_lift:+.1f} points per quarter in spots like this, '
                 f'rest of the season</span></div>')
     elif c.verdict == "match":
-        alt_ = f'<div class="alt">✓ Same call as our tool ({c.coach_lift:+.1f} pts per quarter in spots like this)</div>'
+        alt_ = f'<div class="alt">Same call as our tool ({c.coach_lift:+.1f} pts per quarter in spots like this)</div>'
     elif c.verdict == "no_read":
         alt_ = f'<div class="alt">{escape(c.player_in)} has too few minutes in spots like this to judge.</div>'
     else:
@@ -205,7 +204,7 @@ def call_card(c, live):
 
 def render(team, teams):
     st.markdown(CSS, unsafe_allow_html=True)
-    st.markdown('<div class="section-tag">Replay a real game</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-tag">For the front office · replay a real game</div>', unsafe_allow_html=True)
     st.markdown("## What if our tool had been on the bench?")
     st.markdown("Pick one of the season's 40 tightest finishes. Press **Play** and watch the win chance move. "
                 "Every time a coach sent in a substitute, we show who our tool would have sent in instead, "
@@ -242,18 +241,19 @@ def render(team, teams):
     big = calls[calls.verdict == "ours"].sort_values("wp_diff", ascending=False)
     b = st.columns([1, 1, 1.4, 1, 3])
     playing = st.session_state.rp_play
-    if b[0].button("⏸ Pause" if playing else "▶ Play", type="primary", width="stretch", key="rp_btn"):
+    if b[0].button("Pause" if playing else "Play", type="primary",
+                    icon=":material/pause:" if playing else ":material/play_arrow:", width="stretch", key="rp_btn"):
         st.session_state.rp_play = not playing
         if not playing and st.session_state.rp_i >= len(points) - 1:
             st.session_state.rp_i = 0
         st.rerun()
-    if b[1].button("⏮ Tip-off", width="stretch", key="rp_start"):
+    if b[1].button("Tip-off", icon=":material/first_page:", width="stretch", key="rp_start"):
         st.session_state.rp_i, st.session_state.rp_play = 0, False
-    if b[2].button("⚡ Biggest missed call", width="stretch", disabled=big.empty, key="rp_big",
+    if b[2].button("Biggest missed call", icon=":material/bolt:", width="stretch", disabled=big.empty, key="rp_big",
                    help="Jump to the check-in where our pick would have added the most win chance."):
         st.session_state.rp_i = points.index(int(big.iloc[0].elapsed))
         st.session_state.rp_play = False
-    if b[3].button("Final ⏭", width="stretch", key="rp_end"):
+    if b[3].button("Final", icon=":material/last_page:", width="stretch", key="rp_end"):
         st.session_state.rp_i, st.session_state.rp_play = len(points) - 1, False
     only = b[4].toggle("Show only calls where we differ", key="rp_only")
 
@@ -276,12 +276,12 @@ def render(team, teams):
                 f'<div class="legend"><span style="--c:{ui.BLUE};--r:50%">{MATCH}</span>'
                 f'<span style="--c:{ui.ORANGE};--r:2px;--t:rotate(45deg)">{OURS} (bigger = more win chance)</span>'
                 f'<span style="--c:{ui.GRAY};--r:50%">No clear edge / not enough history</span>'
-                f'<span style="--c:{ui.GOLD};--r:2px">Now</span></div>', unsafe_allow_html=True)
+                f'<span style="--c:{ui.INK};--r:50%">Now</span></div>', unsafe_allow_html=True)
             st.altair_chart(chart(tl, calls, t, end, side, g), width="stretch")
         with right:
             sofar = calls[calls.elapsed <= t]
             feed = sofar[sofar.verdict == "ours"] if only else sofar
-            st.markdown(f"**Bench calls so far** · {len(sofar)} check-ins")
+            st.markdown(f'<div class="feedhead">Bench calls · {len(sofar)} so far</div>', unsafe_allow_html=True)
             if feed.empty:
                 st.caption("No bench calls yet. Press Play or drag the clock.")
             else:

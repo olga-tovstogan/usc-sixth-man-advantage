@@ -58,7 +58,7 @@ REASONS = {"Any reason": None, "To rest a starter": "rest", "Start of a quarter"
            "After a timeout": "timeout", "Other team on a scoring run": "opponent_run",
            "A starter in foul trouble": "foul_trouble", "Game already decided": "garbage_time"}
 
-st.set_page_config(page_title="Bench trust | Sixth Man Advantage", page_icon="🏀", layout="wide")
+st.set_page_config(page_title="Bench trust | Sixth Man Advantage", page_icon=":material/sports_basketball:", layout="wide")
 ui.inject()
 
 
@@ -193,7 +193,7 @@ def load_grid():
     return pd.read_csv(path) if path.exists() else None
 
 
-ui.hero("NBA 2025-26",
+ui.hero("Sixth Man Advantage · NBA 2025-26",
         "The Bench Trust Gap",
         "When games get close, coaches hand the bench minutes to the wrong substitutes.")
 
@@ -302,18 +302,28 @@ team = tc[0].selectbox("Your team", team_list, index=team_list.index(qp_team if 
 with tc[1].container(horizontal=True):
     if st.button("How to use this dashboard", icon=":material/help:"):
         how_to_use()
+league = []
+if DB.get("wins"):
+    league = [(f"≈{DB['wins']:.1f} wins", "League-wide, from moving close-game minutes to the right substitutes",
+               f"{DB['movable_close_minutes']:,.0f} minutes across {DB['teams_with_a_move']} teams, "
+               "checked on games our labels never saw", ui.CARDINAL),
+              (f"{DB['gap_per_12']:+.1f} pts", "per quarter: the substitutes we'd play more beat the ones we'd sit",
+               "in close moments of the season's second half, using first-half labels only", ui.BLUE)]
 if team:
     _mine = default_view()
     _mine = _mine[_mine.team == team]
     _w, _mv, _d, _t = wins_left(_mine)
     if _mv > 0:
-        ui.kpis([(f"≈{_w:.1f} wins", f"lost to the Bench Trust Gap this season · {TEAMS.get(team, team)}",
-                  f"{_mv:,.0f} close-game minutes went to substitutes your team "
-                  f"did worse with, when better options were on the bench", ui.CARDINAL)])
+        mine_tile = (f"≈{_w:.1f} wins", f"{TEAMS.get(team, team)}: left on the bench this season",
+                     f"{_mv:,.0f} close-game minutes went to substitutes your team did worse with, "
+                     f"when better options were on the bench", ui.ORANGE)
     else:
-        ui.kpis([("≈0 wins", f"lost to the Bench Trust Gap this season · {TEAMS.get(team, team)}",
-                  "We don't see close-game minutes we would move on your bench with the evidence we have", ui.NAVY)])
-tab_replay, tab_game, tab_pre, tab_season = st.tabs(["▶ Game replay", "During the game", "Pregame card",
+        mine_tile = ("≈0 wins", f"{TEAMS.get(team, team)}: left on the bench this season",
+                     "No close-game minutes we would move with the evidence we have", ui.GRAY)
+    ui.kpis(league + [mine_tile])
+elif league:
+    ui.kpis(league)
+tab_replay, tab_game, tab_pre, tab_season = st.tabs(["Game replay", "During the game", "Pregame card",
                                                      "After the season"])
 
 # ---------- Tab 0: Game replay ----------
