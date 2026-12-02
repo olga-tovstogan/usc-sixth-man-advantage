@@ -1,4 +1,4 @@
-"""Hosted dashboard entry point (Streamlit Community Cloud main file: app.py, branch olga-dashboard).
+"""Hosted dashboard entry point (Streamlit Community Cloud main file: app.py).
 
 Opens the Bench trust page, with the Game replay tab first. Same page as streamlit_app.py.
 The older detailed coach tool still runs locally with `streamlit run coach_tool.py`.

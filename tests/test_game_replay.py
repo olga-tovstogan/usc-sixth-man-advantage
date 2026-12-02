@@ -8,7 +8,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from src.game_replay import EDGE, drama, judge, rank
-from src.replay_ui import clock, period_clock, wp_at
+from src.replay_ui import period_clock, wp_at
 
 REPO = Path(__file__).resolve().parents[1]
 REPLAY = REPO / "deploy" / "2025-2026" / "replay"
@@ -32,6 +32,10 @@ def test_judge_verdicts():
     assert verdict == "no_read" and pick == "A" and np.isnan(gap)
     assert judge("Z", pd.Series(dtype=float), {"Z"})[0] == "no_read"
     assert EDGE == 0.5
+    # a season "rethink" player is never our pick, and sending one in is never a match
+    assert judge("C", ranked, {"A", "C"}, rethink={"A"})[0] == "no_edge"
+    verdict, pick, _, gap = judge("A", ranked, {"A", "B"}, rethink={"A"})
+    assert (verdict, pick) == ("ours", "B") and gap == 0.0
 
 
 def test_rank_leaves_the_replayed_game_out():
@@ -60,8 +64,6 @@ def test_drama_counts_lead_changes_and_overtime():
 
 
 def test_clocks():
-    assert clock(0) == "Q1 12:00" and clock(720) == "Q1 0:00" and clock(2735) == "Q4 2:25"
-    assert clock(2880 + 252) == "OT 0:48" and clock(2880 + 300 + 1) == "OT2 4:59"
     assert period_clock(4, 720) == "Q4 12:00" and period_clock(6, 30) == "OT2 0:30"
 
 
@@ -83,24 +85,22 @@ def test_committed_replay_data_is_consistent():
     assert final.wp_home.isin([0.0, 1.0]).all() and tl.wp_home.between(0, 1).all()
     assert subs.verdict.isin(["match", "ours", "no_edge", "no_read"]).all()
     ours = subs[subs.verdict == "ours"]
-    assert ours.wp_diff.ge(0).all() and ours.gap_per_12.ge(EDGE).all()
+    assert ours.wp_diff.ge(0).all() and (ours.gap_per_12.ge(EDGE) | ours.coach_rethink).all()
+    # one voice with the season view: a "rethink" player is never our pick or a match
+    assert not subs[subs.verdict == "match"].coach_rethink.any()
     assert (ours.our_pick != ours.player_in).all() and (ours.our_pick != ours.player_out).all()
     assert subs[subs.verdict != "ours"].wp_diff.fillna(0).eq(0).all()
     assert subs.reason.ne("garbage_time").all()
 
 
-def test_replay_tab_plays_and_jumps():
+def test_replay_tab_summary_and_calls():
     app = AppTest.from_file(str(REPO / "app.py"), default_timeout=120).run()
     assert not app.exception
     assert any("What if our tool had been on the bench?" in m.value for m in app.markdown)
-    assert any('class="sb"' in m.value for m in app.markdown)  # scoreboard
-    app.button(key="rp_big").click().run()
+    assert any("bench calls that matched our pick" in m.value for m in app.markdown)
+    app.toggle(key="rp_all").set_value(True).run()
     assert not app.exception
-    assert any('class="call now"' in m.value for m in app.markdown)  # the jumped-to call is highlighted
-    app.button(key="rp_start").click().run()
-    assert not app.exception
+    assert any("Coach:" in m.value for m in app.markdown)
     other = pd.read_csv(REPLAY / "games.csv", dtype={"game_id": str}).game_id.iloc[3]
     app.selectbox(key="rp_game").set_value(other).run()
-    assert not app.exception
-    app.toggle(key="rp_only").set_value(True).run()
     assert not app.exception
