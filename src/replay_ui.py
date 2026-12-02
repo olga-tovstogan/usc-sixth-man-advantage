@@ -1,4 +1,4 @@
-"""Game replay tab: pick a real close game and see each bench call next to ours, GM view.
+"""Game replay tab: pick one of your team's games and see each bench call next to ours, GM view.
 
 Reads deploy/<season>/replay (built by `python -m src.game_replay`). Presentation only:
 the verdicts, picks and win-chance differences are computed and tested in src/game_replay.py.
@@ -13,7 +13,7 @@ import streamlit as st
 
 from src import ui_style as ui
 
-ROOT = Path(__file__).resolve().parents[1] / "deploy" / "2025-2026" / "replay"
+ROOT = Path(__file__).resolve().parents[1] / "deploy" / "2025-2026" / "scouting"  # every game, built by src.scouting
 MATCH, OURS = "Coach matched our pick", "We'd send someone else"
 REASON = {"rest": "rest a starter", "quarter_start": "start of the quarter", "timeout": "out of a timeout",
           "opponent_run": "during the other team's run", "foul_trouble": "starter in foul trouble"}
@@ -26,7 +26,9 @@ def load(version=None):
         return None, None, None
     games = pd.read_csv(ROOT / "games.csv", dtype={"game_id": str})
     timeline = pd.read_csv(ROOT / "timeline.csv.gz", dtype={"game_id": str})
-    subs = pd.read_csv(ROOT / "subs.csv", dtype={"game_id": str})
+    subs = pd.read_csv(ROOT / "subs.csv.gz", dtype={"game_id": str})
+    ot = timeline.groupby("game_id").period.max().gt(4)
+    games = games.assign(overtime=games.game_id.map(ot).fillna(False).astype(bool))
     return games, timeline, subs
 
 
@@ -129,23 +131,24 @@ def step_view(tl, calls, side, g, state_key, widget_prefix):
 def render(team, teams):
     st.markdown('<div class="section-tag">For the GM: review a real game</div>', unsafe_allow_html=True)
     st.markdown("## What if our tool had been on the bench?")
-    subs_file = ROOT / "subs.csv"
+    subs_file = ROOT / "subs.csv.gz"
     games, timeline, subs = load(subs_file.stat().st_mtime if subs_file.exists() else None)
     if games is None:
-        st.info("Replay data is missing. Run `python -m src.game_replay` first.")
+        st.info("Replay data is missing. Run `python -m src.scouting` first.")
         return
     judged_by = subs[subs.verdict.isin(["match", "ours"])].groupby(["game_id", "team"]).size()
-    games = games.assign(judged=games["match"] + games["ours"]).sort_values("judged", ascending=False, kind="stable")
-    mine = games[[judged_by.get((g.game_id, team), 0) > 0 for g in games.itertuples()]]
-    mine = mine.assign(k=[judged_by[(g, team)] for g in mine.game_id]).sort_values("k", ascending=False)
-    if team and mine.empty:
-        st.caption(f"{teams.get(team, team)} had no bench calls to review in these 40 games, "
-                   "so we open on the game with the most.")
-    order = pd.concat([mine.drop(columns="k"), games[~games.game_id.isin(mine.game_id)]])
+    per_game = judged_by.groupby(level="game_id").sum()
+    if team:  # only the picked team's games, the ones with the most calls to review first
+        games = games[(games.away_team == team) | (games.home_team == team)]
+        k = [judged_by.get((g, team), 0) for g in games.game_id]
+    else:
+        k = games.game_id.map(per_game).fillna(0)
+    order = games.assign(k=k).sort_values(["k", "date"], ascending=[False, False], kind="stable")
     labels = dict(zip(order.game_id, [game_label(g) for g in order.itertuples()]))
     c = st.columns([3, 1.3])
-    gid = c[0].selectbox("One of the season's 40 closest finishes", list(labels), format_func=labels.get,
-                         key="rp_game", help="Final margin 5 or less. Your team's games come first, the ones with the most calls to review on top.")
+    gid = c[0].selectbox(f"Pick a {teams.get(team, team)} game" if team else "Pick a game",
+                         list(labels), format_func=labels.get, key=f"rp_game_{team}",
+                         help="Every game this season. The ones with the most calls to review are on top.")
     g = games.set_index("game_id").loc[gid]
     sides = [g.away_team, g.home_team]
     busiest = max(sides, key=lambda t: judged_by.get((gid, t), 0))

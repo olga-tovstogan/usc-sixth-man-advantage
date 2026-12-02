@@ -119,7 +119,7 @@ def how_to_use():
                     "and read the best bench player to send in now, with the win chance it adds.\n\n"
                     "**2 · Pregame card.** The same advice on one page: who to send in when a close game is going "
                     "your way, when you're behind, and who to hold back. Download it for the bench.\n\n"
-                    "**3 · Watch a game.** A real close game, replayed. Press Next to step through each bench "
+                    "**3 · Watch a game.** One of your team's games, replayed. Press Next to step through each bench "
                     "call. The line is your team's chance of winning. Each dot is a substitution: blue = the "
                     "coach made the same call as our tool, orange = we'd have sent someone else. The numbers on "
                     "top say how often the coach matched us and what the changes were worth.\n\n"
