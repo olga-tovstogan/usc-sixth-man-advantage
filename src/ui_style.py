@@ -140,13 +140,17 @@ h4 {{ font-size:1.05rem !important; font-weight:700 !important; }}
 [data-testid="stVerticalBlockBorderWrapper"] {{ border-radius:16px !important; border-color:var(--line) !important; }}
 [data-testid="stExpander"] details {{ border-radius:14px; border:1px solid var(--line); background:{SURFACE}; }}
 [data-testid="stExpander"] summary p {{ font-weight:600; color:{INK}; }}
-.stButton button, .stDownloadButton button {{ border-radius:11px; font-weight:700; min-height:2.7rem;
-  background:{BALL}; border:1px solid #8f3f14; color:#fff;
+.stButton button, .stDownloadButton button {{ border-radius:11px; font-weight:600; min-height:2.7rem;
+  background:{SURFACE}; border:1px solid var(--line); color:{INK}; box-shadow:0 1px 2px rgba(80,55,25,.06); }}
+.stButton button:hover, .stDownloadButton button:hover {{ border-color:{ORANGE}; color:{EYEBROW}; }}
+.stButton button[kind="primary"] {{ background:{ORANGE}; border-color:{ORANGE}; color:#fff; }}
+.stButton button[kind="primary"] p {{ color:#fff; font-weight:700; }}
+.stButton button[kind="primary"]:hover {{ background:{EYEBROW}; border-color:{EYEBROW}; color:#fff; }}
+/* Basketball texture on the "How to use it" button only */
+.st-key-how_to_use button {{ background:{BALL} !important; border:1px solid #8f3f14 !important; color:#fff;
   box-shadow:inset 0 -2px 0 rgba(0,0,0,.18), 0 2px 6px rgba(120,50,10,.25); }}
-.stButton button p, .stDownloadButton button p {{ color:#fff !important; font-weight:700;
-  text-shadow:0 1px 2px rgba(40,12,0,.75); }}
-.stButton button:hover, .stDownloadButton button:hover {{ filter:brightness(1.08); border-color:#6e2f0d; color:#fff; }}
-.stButton button:disabled {{ opacity:.45; filter:grayscale(.3); }}
+.st-key-how_to_use button p {{ color:#fff !important; font-weight:700; text-shadow:0 1px 2px rgba(40,12,0,.75); }}
+.st-key-how_to_use button:hover {{ background:{BALL} !important; filter:brightness(1.08); border-color:#6e2f0d; color:#fff; }}
 [data-baseweb="select"] > div {{ border-radius:11px !important; background:{SURFACE} !important;
   border-color:var(--line) !important; }}
 [data-testid="stWidgetLabel"] p {{ font-weight:600 !important; color:{INK} !important; font-size:.95rem !important; }}
