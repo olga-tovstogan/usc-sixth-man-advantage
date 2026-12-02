@@ -54,8 +54,8 @@ USC MSBA
 
 - Navya Gupta — [@navyagup014](https://github.com/navyagup014)
 - Olga Tovstogan — [@olga-tovstogan](https://github.com/olga-tovstogan)
-- Kirsten
-- Hazel
+- Kirsten Bali
+- Hazel Yang
 
 ## Run it yourself
 
@@ -96,7 +96,7 @@ If `data/processed/win_prob_grid.csv` is left from an older run, delete it befor
 
 ## AI tool disclosure
 
-We used Claude (Anthropic), through Claude Code, to write and refactor most of the Python code, run analyses and checks, and draft documentation and dashboard wording. The team chose the question, the metric and what the dashboard shows, checked every AI suggestion before keeping it, and can explain and defend the methods. No AI tool supplied data or numbers: everything comes from the organizers' play-by-play through the code in this repository. Details: [docs/AI_USE.md](docs/AI_USE.md).
+We used Claude (Anthropic), through Claude Code, to write and refactor most of the Python code, run analyses and checks, draft documentation and dashboard wording, and draft the first version of the slides. The team chose the question, the metric and what the dashboard shows, checked every AI suggestion before keeping it, and can explain and defend the methods. No AI tool supplied data or numbers: everything comes from the organizers' play-by-play through the code in this repository. Details: [docs/AI_USE.md](docs/AI_USE.md).
 
 ## About
 
