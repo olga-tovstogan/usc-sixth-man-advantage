@@ -17,7 +17,6 @@ The first dashboard tab replays a real 2025-26 close game and puts our tool on t
    - `ours`: a better option beats the coach's player by 0.5+; we show the win-chance difference.
    - `no_edge`: no option is at +0.5 or better.
    - `no_read`: the coach's player has too little history in this kind of moment to compare.
-   - One voice with the *During the game* card: a reserve labelled "Rethink close-game minutes" in the season view is never our pick, and a coach sending one in is never a `match` (`coach_rethink` in `subs.csv`).
 4. **Win-chance difference** (`ours` only): `decision_value.wp_gain`, the points gap over one typical 4.3-minute stint times the slope of win chance at that score and time.
 
 ## What it does not claim

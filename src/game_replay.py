@@ -96,43 +96,23 @@ def rank(moments, team, game_id, phase, band, opp_band):
     return pd.Series(dtype=float), "none"
 
 
-def judge(coach, ranked, available, rethink=frozenset()):
-    """Verdict for one check-in. ranked: player -> lift; available: reserves the coach could have sent.
-
-    rethink: the team's reserves flagged "Rethink close-game minutes" for the season. Same rule as the
-    in-game card: they are never our pick, and a coach sending one in never counts as a match.
-    """
+def judge(coach, ranked, available):
+    """Verdict for one check-in. ranked: player -> lift; available: reserves the coach could have sent."""
     pool = ranked[ranked.index.isin(set(available) | {coach})]
     if pool.empty:
         return "no_read", None, np.nan, np.nan
+    best_player, best = pool.index[0], float(pool.iloc[0])
     coach_lift = float(pool[coach]) if coach in pool.index else np.nan
-    ok = pool[~pool.index.isin(rethink)]
-    if ok.empty or float(ok.iloc[0]) < EDGE:
+    if best < EDGE:
         return "no_edge", None, coach_lift, np.nan
-    best_player, best = ok.index[0], float(ok.iloc[0])
-    if best_player == coach or (coach not in rethink and np.isfinite(coach_lift) and best - coach_lift < EDGE):
+    if best_player == coach or (np.isfinite(coach_lift) and best - coach_lift < EDGE):
         return "match", coach, coach_lift, 0.0
     if not np.isfinite(coach_lift):
         return "no_read", best_player, coach_lift, np.nan
-    return "ours", best_player, coach_lift, max(best - coach_lift, 0.0)
+    return "ours", best_player, coach_lift, best - coach_lift
 
 
-def rethink_players(nav):
-    """(team, player) pairs labelled "Rethink close-game minutes" in the season view (pages/1_Bench_trust.py)."""
-    ex = pd.read_csv(nav / "exposures.csv.gz")
-    roles = pd.read_csv(nav / "roles.csv")
-    ex = ex.merge(roles[roles.bench_game_share >= 0.5][["team", "player"]], on=["team", "player"])
-    ex = ex.assign(hl_min=ex.minutes.where(ex.hl, 0.0))
-    g = ex.groupby(["team", "player"]).agg(minutes=("minutes", "sum"), lm=("lm", "sum"), le=("le", "sum"),
-                                          hl_min=("hl_min", "sum"), games=("game_id", "nunique")).reset_index()
-    g["impact"] = 12 * g["le"] / (g["lm"] + PRIOR)
-    g["trust"] = g.hl_min / g.minutes
-    g = g[(g.minutes >= 30) & (g.games >= 5)]
-    flagged = g[(g.impact <= 0) & (g.trust >= g.trust.median())]
-    return set(zip(flagged.team, flagged.player))
-
-
-def score_subs(game, moments, grid, rethink=frozenset()):
+def score_subs(game, moments, grid):
     """Every reserve check-in of one game (excluding garbage time), scored against our pick."""
     subs = tag_substitutions(game, grid)
     subs = subs[subs.in_is_bench & ~subs.garbage_time]
@@ -167,8 +147,7 @@ def score_subs(game, moments, grid, rethink=frozenset()):
         if key not in cache:
             cache[key] = rank(moments, s.team, game_id, phase, band, opp_band)
         ranked, scope = cache[key]
-        team_rethink = {p for t, p in rethink if t == s.team}
-        verdict, pick, coach_lift, gap = judge(s.player_in, ranked, available, team_rethink)
+        verdict, pick, coach_lift, gap = judge(s.player_in, ranked, available)
         wp_now, dwp = np.nan, np.nan
         if verdict == "ours":
             wp_now, dwp, _ = wp_gain(grid, s.margin, secs, gap)
@@ -182,7 +161,6 @@ def score_subs(game, moments, grid, rethink=frozenset()):
             "pick_lift": round(float(ranked[pick]), 2) if pick is not None else np.nan,
             "gap_per_12": round(gap, 2) if np.isfinite(gap) else np.nan,
             "wp_diff": round(float(dwp), 4) if np.isfinite(dwp) else np.nan, "scope": scope,
-            "coach_rethink": s.player_in in team_rethink,
             "bench_options": int(len(ranked[ranked.index.isin(available)])),
         })
     return pd.DataFrame(out)
@@ -194,7 +172,6 @@ def build(season="2025-2026", raw_root="data/raw", deploy_root="deploy", n_games
     dst.mkdir(parents=True, exist_ok=True)
     grid = pd.read_csv(nav / "win_prob_grid.csv.gz")
     moments = pd.read_parquet(nav / "moments.parquet")
-    rethink = rethink_players(nav)
     events = clean_events(load_events(season_path(season, raw_root)))
     events = events[events.game_id.isin(set(moments.game_id))]  # games that passed validation
     events = events[events.data_set.str.contains("Regular Season|Playoffs|Play-In|Tournament", na=False)]
@@ -218,7 +195,7 @@ def build(season="2025-2026", raw_root="data/raw", deploy_root="deploy", n_games
     keep = set(picked.game_id)
     timeline = pd.concat(timelines)
     timeline = timeline[timeline.game_id.isin(keep)]
-    subs = pd.concat([score_subs(g, moments, grid, rethink) for gid, g in events.groupby("game_id", sort=True)
+    subs = pd.concat([score_subs(g, moments, grid) for gid, g in events.groupby("game_id", sort=True)
                       if gid in keep], ignore_index=True)
     tally = subs.groupby("game_id").verdict.value_counts().unstack(fill_value=0).reindex(
         columns=list(VERDICTS), fill_value=0)
