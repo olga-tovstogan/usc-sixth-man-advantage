@@ -119,10 +119,10 @@ def how_to_use():
                     "and read the best bench player to send in now, with the win chance it adds.\n\n"
                     "**2 · Pregame card.** The same advice on one page: who to send in when a close game is going "
                     "your way, when you're behind, and who to hold back. Download it for the bench.\n\n"
-                    "**3 · Watch a game.** A real close game, replayed. Press Play, or jump by quarter or 3 "
-                    "minutes. The line is your team's chance of winning. Each dot is a substitution: blue = the "
-                    "coach made the same call as our tool, orange diamond = we'd have sent someone else (bigger = "
-                    "worth more). The cards on the right say who should have gone in and what it was worth.\n\n"
+                    "**3 · Watch a game.** A real close game, replayed. Press Next to step through each bench "
+                    "call. The line is your team's chance of winning. Each dot is a substitution: blue = the "
+                    "coach made the same call as our tool, orange = we'd have sent someone else. The numbers on "
+                    "top say how often the coach matched us and what the changes were worth.\n\n"
                     "**4 · Plan the season.** Each dot is a bench player. Up = the team does better with them. "
                     "Right = the coach uses them more when it's close. The blue corner (top left) = play them more; "
                     "the orange corner (bottom right) = rethink their close-game minutes. The dashed line is the "
@@ -146,8 +146,6 @@ def how_to_use():
                     "opponent was, and for small samples we pull estimates toward zero. The headline was checked on "
                     "the second half of the season using labels built from the first half only. These are "
                     "associations, not proof that one player caused a result.")
-        st.markdown("**The replay**")
-        st.markdown(replay_ui.METHOD_MD)
 
 
 @st.cache_data

@@ -213,3 +213,14 @@ Both use the substitution reason tags from `src/sub_reasons.py`: *foul trouble* 
 **Win-chance comparison.** The in-game card compares the pick with the most-used substitute when the pick did better than them in that spot, else with the next substitute below the pick, so the number never reads negative for the recommended player.
 
 **Demo defaults.** The app opens on Boston, 9 minutes left, down 4 (Sam Hauser, Solid evidence).
+
+## Game replay: how it works and what it does not claim
+
+(Removed from the app's replay tab on 2026-12-02 to keep it short; kept here for reviewers. Full method in `docs/game_replay.md`.)
+
+- **Games:** the 40 closest finishes of 2025-26 (final margin 5 or less), ranked by 4th-quarter win-chance swing, lead changes and overtime.
+- **Win chance** comes from the score-and-clock model fit on 2025-26 games. It knows only score and time left, not who is playing.
+- **Bench calls:** every time a reserve checked in, except in garbage time. Starters returning from rest are not counted.
+- **Our pick** uses the same measure as the *During the game* card, built **without the replayed game**: the team's record with each reserve in this kind of moment (time, score, opponent lineup) over the rest of the season. Only reserves on the bench at that moment count. Gaps under 0.5 points per quarter are ties. A player the season view says to rethink is never our pick, and sending one in never counts as a match.
+- **Win-chance difference** is a model estimate: the points-per-quarter gap over one typical 4.3-minute stint, turned into win chance at that score and time. It shows the size of the decision, not proof that a different player would have changed the result.
+
