@@ -20,7 +20,8 @@ REASON = {"rest": "rest a starter", "quarter_start": "start of the quarter", "ti
 
 
 @st.cache_data
-def load():
+def load(version=None):
+    """version: the data files' modified time, so a redeploy with new files never reuses old cached data."""
     if not (ROOT / "games.csv").exists():
         return None, None, None
     games = pd.read_csv(ROOT / "games.csv", dtype={"game_id": str})
@@ -89,7 +90,7 @@ def call_line(c):
     did = f"{c.player_in} in for {c.player_out}"
     if c.verdict == "ours":
         worth = f" ({c.wp_diff * 100:+.1f} pts win chance)" if c.wp_diff >= 0.0005 else ""
-        flag = " · on the season's rethink list" if c.coach_rethink else ""
+        flag = " · on the season's rethink list" if getattr(c, "coach_rethink", False) else ""
         return f"- {when} · Coach: {did}{flag} · We'd send: **{c.our_pick}**{worth}"
     if c.verdict == "match":
         return f"- {when} · Coach: {did} · ✓ same as ours"
@@ -128,7 +129,8 @@ def step_view(tl, calls, side, g, state_key, widget_prefix):
 def render(team, teams):
     st.markdown('<div class="section-tag">For the GM: review a real game</div>', unsafe_allow_html=True)
     st.markdown("## What if our tool had been on the bench?")
-    games, timeline, subs = load()
+    subs_file = ROOT / "subs.csv"
+    games, timeline, subs = load(subs_file.stat().st_mtime if subs_file.exists() else None)
     if games is None:
         st.info("Replay data is missing. Run `python -m src.game_replay` first.")
         return
