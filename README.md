@@ -63,7 +63,7 @@ Python 3.12 or newer (3.13 tested).
 
 ```
 python -m venv .venv
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install -r requirements.txt     # Windows: .venv\Scripts\pip install -r requirements.txt
 python -m pytest
 python -m streamlit run streamlit_app.py
 ```
@@ -94,6 +94,10 @@ If `data/processed/win_prob_grid.csv` is left from an older run, delete it befor
 
 **Hosting:** Streamlit Community Cloud, branch `work-combined`, main file `app.py`.
 
+## AI tool disclosure
+
+We used Claude (Anthropic), through Claude Code, to write and refactor most of the Python code, run analyses and checks, and draft documentation and dashboard wording. The team chose the question, the metric and what the dashboard shows, checked every AI suggestion before keeping it, and can explain and defend the methods. No AI tool supplied data or numbers: everything comes from the organizers' play-by-play through the code in this repository. Details: [docs/AI_USE.md](docs/AI_USE.md).
+
 ## About
 
-The full method, data checks and limits are in [docs/methodology.md](docs/methodology.md), [docs/win_probability.md](docs/win_probability.md), [docs/validation.md](docs/validation.md) and [docs/how_we_know_it_holds_up.md](docs/how_we_know_it_holds_up.md). How we used AI tools: [docs/AI_USE.md](docs/AI_USE.md).
+The full method, data checks and limits are in [docs/methodology.md](docs/methodology.md), [docs/win_probability.md](docs/win_probability.md), [docs/validation.md](docs/validation.md) and [docs/how_we_know_it_holds_up.md](docs/how_we_know_it_holds_up.md).
