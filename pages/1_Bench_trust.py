@@ -333,7 +333,8 @@ def pregame(team_):
         if pick is None:  # too few 4th-quarter minutes in this spot: use the whole game
             pick, whole_game = first_sub(mine_mo[mine_mo.margin_band.isin(bands)], team_), True
         rows.append((name, when, None if pick is None else (pick.player, float(pick.leverage_lift),
-                                                          bool(pick.leverage_lower > 0), whole_game)))
+                                                          bool(pick.leverage_lower > 0), whole_game,
+                                                          float(pick.matched_minutes))))
     mine = default_view()
     hold = mine[(mine.team == team_) & (mine.quadrant == RETHINK)].sort_values(
         "hl_min", ascending=False).player.head(3).tolist()
@@ -356,7 +357,8 @@ def matchup(team_, opp_):
         if pick is None:
             pick = first_sub(mine_mo[mine_mo.opponent_starter_band == band], team_)
         out.append((name, used_opp, None if pick is None else (pick.player, float(pick.leverage_lift),
-                                                              bool(pick.leverage_lower > 0))))
+                                                              bool(pick.leverage_lower > 0),
+                                                              float(pick.matched_minutes))))
     return out
 
 
@@ -577,9 +579,9 @@ with tab_pre:
             if pick is None:
                 who, plain = "No clear first sub yet", "No clear first sub yet"
             else:
-                p, v, solid, whole = pick
-                who = (f"<b>{p}</b> · {v:+.1f} per quarter · {tested_html(team, p, True)}"
-                       f"{' · whole game, few 4th-quarter minutes' if whole else ''} {tag(solid)}")
+                p, v, solid, whole, mins = pick
+                spot = "in this spot, any quarter" if whole else "in this spot in the 4th"
+                who = f"<b>{p}</b> · {v:+.1f} per quarter · {mins:,.0f} min {spot} {tag(solid)}"
                 plain = f"{p} ({v:+.1f} per quarter)"
             sheet.append((f"{title} ({when})", who, plain))
         st.markdown('<div class="verdict">' + "<br>".join(
@@ -595,8 +597,9 @@ with tab_pre:
                 if pick is None:
                     lines_m.append((f"<b>{title}:</b> no clear first sub yet", f"{title}: no clear first sub"))
                     continue
-                p, v, solid = pick
-                src = f"in games vs {opp}" if used_opp else f"all season (too few minutes vs {opp})"
+                p, v, solid, mins = pick
+                src = (f"{mins:,.0f} min in games vs {opp}" if used_opp else
+                       f"{mins:,.0f} min all season (too few vs {opp})")
                 lines_m.append((f"<b>{title}:</b> send <b>{p}</b> · {v:+.1f} per quarter, {src} {tag(solid)}",
                                 f"{title}: {p} ({v:+.1f} per quarter, {src})"))
             st.markdown('<div class="verdict">' + "<br>".join(h for h, _ in lines_m) + '</div>',
