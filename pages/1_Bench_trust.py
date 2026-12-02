@@ -328,12 +328,11 @@ def entry_table(reason):
     return t
 
 
-hc = st.columns([1.35, 2.2, 1.05], vertical_alignment="bottom")
-team = hc[0].selectbox("1 · Pick your team", team_list,
+hc = st.columns([1.35, 1.05, 2.2], vertical_alignment="bottom")
+team = hc[0].selectbox("Pick your team", team_list,
                        index=team_list.index(qp_team if qp_team in team_list else "BOS"),
                        placeholder="Choose a team", format_func=lambda t: f"{TEAMS.get(t, t)} ({t})")
-hc[1].markdown('<div class="hint"><b>2 ·</b> Open the tabs below, left to right.</div>', unsafe_allow_html=True)
-if hc[2].button("How to use it", icon=":material/help:", width="stretch", type="primary"):
+if hc[1].button("How to use it", icon=":material/help:", width="stretch", type="primary"):
     how_to_use()
 ui.label("What it's worth")
 league = []

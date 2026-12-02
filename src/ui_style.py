@@ -18,14 +18,14 @@ FONT = '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif'
 SERIF = '"Source Serif 4", Georgia, "Times New Roman", serif'
 HEAD = FONT
 
-# Faint half-court lines behind the page, like the markings on a hardwood floor.
-_COURT = ("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1500 940' fill='none' "
-          "stroke='%23b8521d' stroke-opacity='0.07' stroke-width='3'>"
-          "<rect x='570' y='20' width='360' height='570'/>"
-          "<circle cx='750' cy='590' r='180'/>"
-          "<path d='M90 20 V300 A670 670 0 0 0 1410 300 V20'/>"
-          "<circle cx='750' cy='160' r='22'/><line x1='660' y1='120' x2='840' y2='120'/>"
-          "<path d='M570 920 A180 180 0 0 1 930 920'/></svg>")
+# Basketball texture for buttons: seams over a pebbled orange ball.
+_SEAMS = ("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' "
+          "preserveAspectRatio='none' fill='none' stroke='%23331405' stroke-opacity='0.55' stroke-width='2'>"
+          ""
+          "<path d='M40 0 C70 20 70 40 40 60'/><path d='M160 0 C130 20 130 40 160 60'/></svg>")
+BALL = (f'url("{_SEAMS}") center / 100% 100% no-repeat, '
+        "radial-gradient(rgba(60,20,0,.22) 0.9px, transparent 1.3px) 0 0 / 4px 4px, "
+        "radial-gradient(circle at 30% 25%, #f39a55 0%, #e0712c 45%, #b9531b 100%)")
 
 _CSS = f"""
 <style>
@@ -36,7 +36,6 @@ html, body, .stApp, p, li, label, input, button, select, textarea,
 [data-testid="stMarkdownContainer"] {{ font-family:{FONT}; }}
 .stApp {{ color:{INK}; font-feature-settings:"tnum" 1;
   background:
-    url("{_COURT}") center 40px / min(1500px, 100%) auto no-repeat,
     radial-gradient(1000px 520px at 90% -10%, rgba(226,105,42,.10), transparent 62%),
     radial-gradient(900px 520px at -10% 0%, rgba(31,111,181,.07), transparent 60%),
     linear-gradient(180deg, {MAPLE} 0%, #f5eee2 100%) fixed; }}
@@ -69,9 +68,6 @@ h4 {{ font-size:1.05rem !important; font-weight:700 !important; }}
 .step .t {{ font:700 1.08rem/1.3 {FONT}; color:{INK}; }}
 .step .d {{ font-size:.95rem; line-height:1.5; color:{INK2}; margin-top:8px; }}
 .step .go {{ font:600 .85rem/1 {FONT}; color:{EYEBROW}; margin-top:10px; }}
-.hint {{ padding:10px 16px; border-radius:12px; border:1px solid {LINE}; background:{SURFACE};
-  font-size:1.02rem; line-height:1.45; color:{INK}; box-shadow:var(--shadow); }}
-.hint b {{ color:{EYEBROW}; }}
 .glossary {{ display:grid; grid-template-columns:repeat(5, 1fr); gap:10px; margin:10px 0 6px; }}
 @media (max-width:1000px) {{ .glossary {{ grid-template-columns:1fr 1fr; }} }}
 [data-testid="stPopoverBody"] .glossary {{ grid-template-columns:1fr; min-width:340px; }}
@@ -134,12 +130,13 @@ h4 {{ font-size:1.05rem !important; font-weight:700 !important; }}
 [data-testid="stVerticalBlockBorderWrapper"] {{ border-radius:16px !important; border-color:var(--line) !important; }}
 [data-testid="stExpander"] details {{ border-radius:14px; border:1px solid var(--line); background:{SURFACE}; }}
 [data-testid="stExpander"] summary p {{ font-weight:600; color:{INK}; }}
-.stButton button, .stDownloadButton button {{ border-radius:11px; font-weight:600; min-height:2.7rem;
-  background:{SURFACE}; border:1px solid var(--line); color:{INK}; box-shadow:0 1px 2px rgba(80,55,25,.06); }}
-.stButton button:hover, .stDownloadButton button:hover {{ border-color:{ORANGE}; color:{EYEBROW}; }}
-.stButton button[kind="primary"] {{ background:{ORANGE}; border-color:{ORANGE}; color:#fff; }}
-.stButton button[kind="primary"] p {{ color:#fff; font-weight:700; }}
-.stButton button[kind="primary"]:hover {{ background:{EYEBROW}; border-color:{EYEBROW}; color:#fff; }}
+.stButton button, .stDownloadButton button {{ border-radius:11px; font-weight:700; min-height:2.7rem;
+  background:{BALL}; border:1px solid #8f3f14; color:#fff;
+  box-shadow:inset 0 -2px 0 rgba(0,0,0,.18), 0 2px 6px rgba(120,50,10,.25); }}
+.stButton button p, .stDownloadButton button p {{ color:#fff !important; font-weight:700;
+  text-shadow:0 1px 2px rgba(40,12,0,.75); }}
+.stButton button:hover, .stDownloadButton button:hover {{ filter:brightness(1.08); border-color:#6e2f0d; color:#fff; }}
+.stButton button:disabled {{ opacity:.45; filter:grayscale(.3); }}
 [data-baseweb="select"] > div {{ border-radius:11px !important; background:{SURFACE} !important;
   border-color:var(--line) !important; }}
 [data-testid="stWidgetLabel"] p {{ font-weight:600 !important; color:{INK} !important; font-size:.95rem !important; }}
