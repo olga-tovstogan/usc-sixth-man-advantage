@@ -1,14 +1,17 @@
 [theme]
 base = "light"
-primaryColor = "#990000"
-backgroundColor = "#FAF9F6"
-secondaryBackgroundColor = "#F1EFEB"
-textColor = "#202124"
+primaryColor = "#E2692A"
+backgroundColor = "#FAF6EF"
+secondaryBackgroundColor = "#F2EADC"
+textColor = "#1B2638"
 font = "sans serif"
 
 [server]
 address = "127.0.0.1"
 headless = true
+
+[client]
+toolbarMode = "viewer"
 
 [browser]
 gatherUsageStats = false

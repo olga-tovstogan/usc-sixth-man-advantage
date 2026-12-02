@@ -45,7 +45,7 @@ python -m streamlit run streamlit_app.py
 
 The committed `deploy/` files are enough to run the dashboard, so the extract and build steps are optional. If `data/processed/win_prob_grid.csv` is left from an older run, delete it before `src.pipeline` so the model is refit on 2025-26.
 
-**Hosting:** Streamlit Community Cloud, main file `app.py` (same page as `streamlit_app.py`), Python 3.12+.
+**Hosting:** Streamlit Community Cloud, branch `olga-dashboard`, main file `app.py` (same page as `streamlit_app.py`), Python 3.12+.
 
 ## Structure
 
