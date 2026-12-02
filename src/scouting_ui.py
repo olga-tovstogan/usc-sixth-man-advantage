@@ -8,7 +8,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from src.replay_ui import period_clock, step_view
+from src.replay_ui import period_clock, step_view, wp_words
 
 ROOT = Path(__file__).resolve().parents[1] / "deploy" / "2025-2026" / "scouting"
 MIN_MEETINGS, FALLBACK_GAMES, TOP_CALLS, MAX_NOTES = 2, 5, 3, 3
@@ -33,7 +33,7 @@ def past_games(games, team, opp):
 
 def call_line(c):
     margin = "tied" if c.margin == 0 else f"{'up' if c.margin > 0 else 'down'} {abs(c.margin)}"
-    worth = f" (+{c.wp_diff * 100:.1f} pts win chance)" if c.wp_diff >= 0.0005 else ""
+    worth = f" ({wp_words(c.wp_diff)})" if c.wp_diff >= 0.0005 else ""
     why = (f"{c.player_in} is on the season's rethink list for close games." if c.coach_rethink else
            f"Your team was {round(c.pick_lift, 1) + 0.0:+.1f} vs {round(c.coach_lift, 1) + 0.0:+.1f} points per quarter with them in spots like "
            f"this.")
@@ -60,14 +60,15 @@ def notes(calls):
     return out[:MAX_NOTES]
 
 
-def render(team, teams):
+def render(team, teams, opp):
     st.markdown("### From past games")
     games, subs, timeline = load()
     if games is None:
         st.info("Scouting data is missing. Run `python -m src.scouting` first.")
         return
-    opps = sorted({*games.home_team, *games.away_team} - {team})
-    opp = st.selectbox("Next opponent", opps, key="sc_opp", format_func=lambda t: f"{teams.get(t, t)} ({t})")
+    if not opp:
+        st.caption("Pick your next opponent above to see your past games against them.")
+        return
     shown, met = past_games(games, team, opp)
     if not met:
         n = len(games[((games.home_team == team) & (games.away_team == opp)) |

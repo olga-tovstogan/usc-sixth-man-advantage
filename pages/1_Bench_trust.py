@@ -305,21 +305,58 @@ def rank_moments(sel):
     return r[r.eligible & r.leverage_lift.notna()].sort_values("leverage_lift", ascending=False)
 
 
+SHEET = [("Up big", "up 6 or more", ["Leading 6–15", "Leading 16+"]),
+         ("Close", "within 5", ["Within 5"]),
+         ("Down", "down 6 or more", ["Trailing 6–15", "Trailing 16+"])]
+LINEUPS = [("Their starters are in", "3–5 starters"), ("Their bench is in", "0–2 starters")]
+
+
+def first_sub(sel, team_):
+    """The one substitute to send first on a slice of moments: best lift > 0, never a season 'rethink' player."""
+    r = rank_moments(sel)
+    if r.empty:
+        return None
+    labels = season_labels()
+    r = r[(r.leverage_lift > 0) & (r.player.map(lambda p: labels.get((team_, p))) != RETHINK)]
+    return None if r.empty else r.iloc[0]
+
+
 @st.cache_data
 def pregame(team_):
-    """Top 3 substitutes in close games when ahead and when behind, and who to hold back (season 'rethink')."""
+    """Late-game call sheet: the first sub to send when up big / close / down, and who to hold back."""
     mo = load_moments()
-    close = mo[(mo.team == team_) & (mo.leverage >= 1.5)]
-    labels = season_labels()
-    out = {}
-    for lead in ("ahead", "behind"):
-        r = rank_moments(close[close.lead == lead])
-        if not r.empty:
-            r = r[(r.leverage_lift > 0) & (r.player.map(lambda p: labels.get((team_, p))) != RETHINK)]
-        out[lead] = r.head(3)[["player", "leverage_lift"]].values.tolist() if not r.empty else []
+    mine_mo = mo[mo.team == team_]
+    late = mine_mo[mine_mo.phase.astype(str).str.startswith("Q4")]
+    rows = []
+    for name, when, bands in SHEET:
+        pick, whole_game = first_sub(late[late.margin_band.isin(bands)], team_), False
+        if pick is None:  # too few 4th-quarter minutes in this spot: use the whole game
+            pick, whole_game = first_sub(mine_mo[mine_mo.margin_band.isin(bands)], team_), True
+        rows.append((name, when, None if pick is None else (pick.player, float(pick.leverage_lift),
+                                                          bool(pick.leverage_lower > 0), whole_game)))
     mine = default_view()
-    out["hold"] = mine[(mine.team == team_) & (mine.quadrant == RETHINK)].sort_values(
+    hold = mine[(mine.team == team_) & (mine.quadrant == RETHINK)].sort_values(
         "hl_min", ascending=False).player.head(3).tolist()
+    return {"rows": rows, "hold": hold}
+
+
+@st.cache_data
+def matchup(team_, opp_):
+    """Best sub vs the opponent's starters and vs its bench: in games against them if there are enough
+    minutes, else the team's whole-season split vs any team's starters / bench."""
+    mo = load_moments()
+    mine_mo = mo[mo.team == team_]
+    games, _, _ = scouting_ui.load()
+    vs = set(games[((games.home_team == team_) & (games.away_team == opp_)) |
+                   ((games.away_team == team_) & (games.home_team == opp_))].game_id) if games is not None else set()
+    out = []
+    for name, band in LINEUPS:
+        pick = first_sub(mine_mo[mine_mo.game_id.astype(str).isin(vs) & (mine_mo.opponent_starter_band == band)], team_)
+        used_opp = pick is not None
+        if pick is None:
+            pick = first_sub(mine_mo[mine_mo.opponent_starter_band == band], team_)
+        out.append((name, used_opp, None if pick is None else (pick.player, float(pick.leverage_lift),
+                                                              bool(pick.leverage_lower > 0))))
     return out
 
 
@@ -525,24 +562,49 @@ with tab_pre:
     else:
         card = pregame(team)
         name = TEAMS.get(team, team)
+        opps = ["Not set"] + sorted(t for t in TEAMS if t != team)
+        opp = st.selectbox("Next opponent", opps, key="sc_opp",
+                           format_func=lambda t: t if t == "Not set" else f"{TEAMS.get(t, t)} ({t})")
+        opp = None if opp == "Not set" else opp
 
-        def lines(rows):
-            return [f"{i}. <b>{p}</b> {v:+.1f} · {tested_html(team, p, True)}" for i, (p, v) in enumerate(rows, 1)] \
-                or ["No substitute with a clear edge yet."]
+        def tag(solid):
+            return (f'<span class="tag" style="background:{BLUE if solid else "#5b6478"}">'
+                    f'{"Solid" if solid else "Thin"} evidence</span>')
 
-        blocks = [("Close game, you're ahead", lines(card["ahead"])),
-                  ("Close game, you're behind", lines(card["behind"])),
-                  ("Hold back in close games", card["hold"] or ["Nobody flagged."])]
-        cols = st.columns(3)
-        for col, (title, rows) in zip(cols, blocks):
-            col.markdown(f'<div class="verdict"><b>{title}</b><br>' + "<br>".join(rows) + '</div>',
-                         unsafe_allow_html=True)
-        txt = f"{name}: close-game bench card (2025-26)\n\n" + "\n\n".join(
-            title.upper() + "\n" + "\n".join(rows) for title, rows in blocks)
-        txt = re.sub(r"<[^>]+>", "", txt)
+        st.markdown("#### Late-game call sheet")
+        sheet = []
+        for title, when, pick in card["rows"]:
+            if pick is None:
+                who, plain = "No clear first sub yet", "No clear first sub yet"
+            else:
+                p, v, solid, whole = pick
+                who = (f"<b>{p}</b> · {v:+.1f} per quarter · {tested_html(team, p, True)}"
+                       f"{' · whole game, few 4th-quarter minutes' if whole else ''} {tag(solid)}")
+                plain = f"{p} ({v:+.1f} per quarter)"
+            sheet.append((f"{title} ({when})", who, plain))
+        st.markdown('<div class="verdict">' + "<br>".join(
+            f'<b>{t}:</b> send {w}' if not w.startswith("No ") else f'<b>{t}:</b> {w}' for t, w, _ in sheet)
+            + (f'<br><span class="small">Hold back in close games: {", ".join(card["hold"])}</span>'
+               if card["hold"] else "") + '</div>', unsafe_allow_html=True)
+        txt = (f"{name}: late-game call sheet (2025-26)\n\n" + "\n".join(f"{t}: {p}" for t, _, p in sheet) +
+               (f"\nHold back in close games: {', '.join(card['hold'])}" if card["hold"] else ""))
+        if opp:
+            st.markdown(f"#### Against {TEAMS.get(opp, opp)}")
+            lines_m = []
+            for title, used_opp, pick in matchup(team, opp):
+                if pick is None:
+                    lines_m.append((f"<b>{title}:</b> no clear first sub yet", f"{title}: no clear first sub"))
+                    continue
+                p, v, solid = pick
+                src = f"in games vs {opp}" if used_opp else f"all season (too few minutes vs {opp})"
+                lines_m.append((f"<b>{title}:</b> send <b>{p}</b> · {v:+.1f} per quarter, {src} {tag(solid)}",
+                                f"{title}: {p} ({v:+.1f} per quarter, {src})"))
+            st.markdown('<div class="verdict">' + "<br>".join(h for h, _ in lines_m) + '</div>',
+                        unsafe_allow_html=True)
+            txt += f"\n\nAGAINST {opp}\n" + "\n".join(t for _, t in lines_m)
         st.download_button("Download printable card", txt, file_name=f"{team}_close_game_card.txt",
                            icon=":material/print:")
-        scouting_ui.render(team, TEAMS)
+        scouting_ui.render(team, TEAMS, opp)
 
     ui.next_step("<b>3 · Watch a game</b>: see these calls in a real game.")
 
