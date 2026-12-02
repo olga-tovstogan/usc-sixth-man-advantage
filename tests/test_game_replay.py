@@ -98,6 +98,10 @@ def test_replay_tab_summary_and_calls():
     assert not app.exception
     assert any("What if our tool had been on the bench?" in m.value for m in app.markdown)
     assert any("bench calls that matched our pick" in m.value for m in app.markdown)
+    first = [m.value for m in app.markdown if m.value.startswith("**Bench call 1 of")]
+    app.button(key="rp_next").click().run()
+    assert not app.exception and first
+    assert any(m.value.startswith("**Bench call 2 of") for m in app.markdown)
     app.toggle(key="rp_all").set_value(True).run()
     assert not app.exception
     assert any("Coach:" in m.value for m in app.markdown)
