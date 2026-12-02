@@ -134,20 +134,3 @@ def render(team, teams):
         every = st.toggle("Show every bench call", key="rp_all")
         rows = calls if every else differ
         st.markdown("\n".join(call_line(x) for x in rows.itertuples()) if len(rows) else "None in this game.")
-    with st.expander("How the replay works, and what it does not claim"):
-        st.markdown(
-            "- **Games**: the 40 closest finishes of the 2025-26 season (final margin 5 or less), "
-            "ranked by how much the win chance swung in the 4th quarter, how often the lead changed, and overtime.\n"
-            "- **Win chance** comes from our score-and-clock model fit on all 2025-26 games (it only knows the score "
-            "and time left, not who is playing; its accuracy was checked on games it did not see).\n"
-            "- **Bench calls**: every time a reserve checked in, except when the game was already decided. "
-            "Starters returning from rest are not counted.\n"
-            "- **Our pick** uses the same measure as the *During the game* card, but built **without this game**: "
-            "how the team did with each reserve in this kind of moment (time, score, the other team's lineup), "
-            "compared with similar moments without them, over the rest of the season. Only reserves who were "
-            "on the bench at that moment count as options. Differences under half a point per quarter count as a tie. "
-            "As on the *During the game* card, a player the season view says to rethink in close games is never "
-            "our pick, and sending one in never counts as a match.\n"
-            "- **Win chance difference** is a model estimate: the points-per-quarter gap over one typical "
-            "4.3-minute stint, turned into win chance at that score and time. It shows the size of the "
-            "decision, not proof that a different player would have changed the result.")
