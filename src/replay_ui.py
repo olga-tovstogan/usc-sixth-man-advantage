@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1] / "deploy" / "2025-2026" / "replay"
 MATCH, OURS, NO_EDGE, NO_READ = "Coach matched our pick", "We'd send someone else", \
     "No clear edge either way", "Not enough history"
 VERDICT_LABEL = {"match": MATCH, "ours": OURS, "no_edge": NO_EDGE, "no_read": NO_READ}
-VERDICT_COLOR = {MATCH: ui.BLUE, OURS: ui.ORANGE, NO_EDGE: ui.GRAY, NO_READ: "#3a4458"}
+VERDICT_COLOR = {MATCH: ui.BLUE, OURS: ui.ORANGE, NO_EDGE: ui.GRAY, NO_READ: "#ddd6ca"}
 VERDICT_SHAPE = {MATCH: "circle", OURS: "diamond", NO_EDGE: "circle", NO_READ: "circle"}
 REASON = {"rest": "rest a starter", "quarter_start": "start of the quarter", "timeout": "out of a timeout",
           "opponent_run": "during the other team's run", "foul_trouble": "starter in foul trouble"}
@@ -29,7 +29,7 @@ CSS = f"""
 .sb {{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:1rem;padding:1.3rem 1.6rem 1.1rem;
   border-radius:18px;color:#fff;margin-top:.4rem;border:1px solid {ui.LINE};
   background:radial-gradient(600px 200px at 50% -40%, rgba(242,193,78,.22), transparent 70%),
-             linear-gradient(135deg,#1e2a44 0%,#18233a 60%,#1d1c31 100%);box-shadow:0 14px 30px rgba(0,0,0,.28);}}
+             linear-gradient(135deg,#1b2638 0%,#22314a 60%,#2a2230 100%);box-shadow:0 14px 30px rgba(0,0,0,.28);}}
 .sb .tm {{display:flex;flex-direction:column;}}
 .sb .tm.r {{align-items:flex-end;text-align:right;}}
 .sb .ab {{font:700 .74rem/1 Inter,sans-serif;letter-spacing:.16em;color:#94a3b8;}}
@@ -47,17 +47,17 @@ CSS = f"""
   margin:.2rem 0 .7rem;}}
 .feed {{display:flex;flex-direction:column;gap:.5rem;}}
 .call {{border:1px solid {ui.LINE};border-left:4px solid var(--c);border-radius:12px;padding:.7rem .9rem;
-  background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.025));}}
+  background:{ui.SURFACE};box-shadow:0 1px 2px rgba(80,55,25,.05);}}
 .call .top {{font:600 .76rem Inter,sans-serif;color:{ui.MUTED};letter-spacing:.02em;}}
 .call .who {{font:600 1rem/1.35 Inter,sans-serif;color:{ui.INK};margin-top:.25rem;}}
 .call .alt {{font:500 .92rem/1.4 Inter,sans-serif;color:{ui.INK2};margin-top:.15rem;}}
 .call .small {{font:500 .8rem Inter,sans-serif;color:{ui.MUTED};}}
 .call .gain {{font:700 .92rem Inter,sans-serif;color:{ui.ORANGE};margin-left:.35rem;}}
-.call.now {{box-shadow:0 0 0 2px {ui.GOLD}aa;}}
-.tmchip {{display:inline-block;font:700 .7rem Inter,sans-serif;letter-spacing:.06em;color:{ui.NAVY};
-  background:{ui.INK2};border:none;border-radius:5px;padding:.05rem .35rem;margin-right:.4rem;}}
+.call.now {{box-shadow:0 0 0 2px {ui.ORANGE}99;}}
+.tmchip {{display:inline-block;font:700 .7rem Inter,sans-serif;letter-spacing:.06em;color:#fff;
+  background:{ui.NAVY};border:none;border-radius:5px;padding:.05rem .35rem;margin-right:.4rem;}}
 .qcard {{border:1px solid {ui.LINE};border-radius:10px;padding:.5rem .6rem;margin-top:-.4rem;
-  background:rgba(255,255,255,.03);font:500 .84rem/1.4 Inter,sans-serif;color:{ui.INK2};min-height:4.6rem;}}
+  background:{ui.SURFACE};font:500 .84rem/1.4 Inter,sans-serif;color:{ui.INK2};min-height:4.6rem;}}
 .qcard.muted {{color:{ui.MUTED};display:flex;align-items:center;justify-content:center;}}
 .qcard .qs {{font:700 .95rem Inter,sans-serif;color:{ui.INK};}}
 .qcard .qs span {{font-weight:500;color:{ui.MUTED};font-size:.78rem;}}
@@ -65,7 +65,7 @@ CSS = f"""
 .qcard .qw.down, .lastint .down {{color:{ui.ORANGE};}}
 .qcard .o {{color:{ui.ORANGE};}}
 .lastint {{margin:.7rem 0 .2rem;padding:.65rem 1rem;border-radius:12px;border:1px solid {ui.LINE};
-  background:rgba(255,255,255,.04);font:500 .98rem/1.5 Inter,sans-serif;color:{ui.INK2};}}
+  background:{ui.SURFACE};font:500 .98rem/1.5 Inter,sans-serif;color:{ui.INK2};}}
 .lastint b {{color:{ui.INK};}}
 .legend {{display:flex;flex-wrap:wrap;gap:1.1rem;font:500 .86rem Inter,sans-serif;color:{ui.INK2};margin:.9rem 0 .2rem;}}
 .legend span::before {{content:"";display:inline-block;width:10px;height:10px;margin-right:.4rem;
@@ -204,9 +204,9 @@ def chart(tl, calls, t, end, side, g):
     y = alt.Y("wp:Q", scale=alt.Scale(domain=[0, 1]), title=f"{side} win chance",
               axis=alt.Axis(format="%", values=[0, .25, .5, .75, 1]))
     base = alt.Chart(played).encode(x=x)
-    area_hi = base.mark_area(interpolate="step-after", color=ui.BLUE, opacity=.22).encode(
+    area_hi = base.mark_area(interpolate="step-after", color=ui.BLUE, opacity=.14).encode(
         y=alt.Y("hi:Q", scale=alt.Scale(domain=[0, 1])), y2=alt.datum(.5))
-    area_lo = base.mark_area(interpolate="step-after", color=ui.ORANGE, opacity=.22).encode(
+    area_lo = base.mark_area(interpolate="step-after", color=ui.ORANGE, opacity=.14).encode(
         y=alt.Y("lo:Q", scale=alt.Scale(domain=[0, 1])), y2=alt.datum(.5))
     half = alt.Chart(pd.DataFrame({"y": [.5]})).mark_rule(color=ui.MUTED, strokeDash=[4, 4]).encode(y="y:Q")
     line = base.mark_line(interpolate="step-after", color=ui.INK, strokeWidth=2).encode(
@@ -224,7 +224,7 @@ def chart(tl, calls, t, end, side, g):
         shown["pick"] = shown.our_pick.fillna("")
         shown["gain"] = shown.wp_diff.fillna(0)
         dom = [MATCH, OURS, NO_EDGE, NO_READ]
-        layers.append(alt.Chart(shown).mark_point(filled=True, size=150, stroke=ui.NAVY, strokeWidth=2,
+        layers.append(alt.Chart(shown).mark_point(filled=True, size=150, stroke=ui.SURFACE, strokeWidth=2,
                                                   opacity=1).encode(
             x="min:Q", y="wp:Q",
             color=alt.Color("what:N", scale=alt.Scale(domain=dom, range=[VERDICT_COLOR[d] for d in dom]),
@@ -236,8 +236,8 @@ def chart(tl, calls, t, end, side, g):
                      alt.Tooltip("what:N", title="Verdict"), alt.Tooltip("pick:N", title="Our pick"),
                      alt.Tooltip("gain:Q", title="Win chance difference", format="+.1%")]))
     now = pd.DataFrame({"min": [t / 60], "wp": [float(played.wp.iloc[-1])]})
-    layers.append(alt.Chart(now).mark_rule(color=ui.GOLD, strokeWidth=1.5, strokeDash=[3, 3]).encode(x="min:Q"))
-    layers.append(alt.Chart(now).mark_point(filled=True, size=220, color=ui.GOLD, stroke=ui.NAVY,
+    layers.append(alt.Chart(now).mark_rule(color=ui.INK, strokeWidth=1.5, strokeDash=[3, 3]).encode(x="min:Q"))
+    layers.append(alt.Chart(now).mark_point(filled=True, size=220, color=ui.INK, stroke=ui.SURFACE,
                                             strokeWidth=3, opacity=1).encode(x="min:Q", y="wp:Q"))
     return ui.altair_theme(alt.layer(*layers).properties(height=380))
 
@@ -373,7 +373,7 @@ def render(team, teams):
                 f'<div class="legend"><span style="--c:{ui.BLUE};--r:50%">{MATCH}</span>'
                 f'<span style="--c:{ui.ORANGE};--r:2px;--t:rotate(45deg)">{OURS} (bigger = more win chance)</span>'
                 f'<span style="--c:{ui.GRAY};--r:50%">No clear edge / not enough history</span>'
-                f'<span style="--c:{ui.GOLD};--r:50%">Now</span></div>', unsafe_allow_html=True)
+                f'<span style="--c:{ui.INK};--r:50%">Now</span></div>', unsafe_allow_html=True)
             st.altair_chart(chart(tl, calls, t, end, side, g), width="stretch")
         with right:
             sofar = calls[calls.elapsed <= t]

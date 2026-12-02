@@ -20,6 +20,7 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 from src.metrics import summarize as metric_summary  # noqa: E402
+from src.label_layout import place_labels  # noqa: E402
 from src import ui_style as ui  # noqa: E402
 from src import replay_ui  # noqa: E402
 from src.decision_value import moment_bands, wp_gain  # noqa: E402
@@ -339,7 +340,7 @@ league = []
 if DB.get("wins"):
     league = [(f"≈{DB['wins']:.1f} wins", "League-wide, from giving close-game minutes to the right bench players",
                f"{DB['movable_close_minutes']:,.0f} minutes across {DB['teams_with_a_move']} teams, "
-               "checked on games our labels never saw", ui.GOLD),
+               "checked on games our labels never saw", ui.NAVY),
               (f"{DB['gap_per_12']:+.1f} pts", "per quarter: the bench players we'd play more beat the ones we'd sit",
                "in close moments of the season's second half, using first-half labels only", ui.BLUE)]
 if team:
@@ -593,15 +594,25 @@ with tab_season:
         point_layers = [alt.Chart(g).mark_circle(size=80, opacity=0.9, stroke="white", strokeWidth=1.5).encode(
             x=x_enc, y=y_enc, tooltip=tips, color=alt.Color("quadrant:N", scale=qscale, legend=None))]
         examples = pd.concat([g[g.quadrant == PLAY_MORE].nlargest(2, "impact"), g[g.quadrant == RETHINK].nsmallest(2, "impact")])
-    # Nudge a label down when it would sit on top of the one above it.
-    examples = examples.sort_values("impact", ascending=False).assign(ly=lambda d: d.impact)
-    for k in range(1, len(examples)):
-        prev, here = examples.iloc[k - 1], examples.iloc[k]
-        if abs(prev.trust - here.trust) < 0.035 and prev.ly - here.ly < 0.35:
-            examples.iloc[k, examples.columns.get_loc("ly")] = prev.ly - 0.35
-    labels = alt.Chart(examples).mark_text(align="left", dx=10, fontSize=12, fontWeight="bold", color=INK).encode(
-        x=alt.X("trust:Q", scale=xs), y=alt.Y("ly:Q", scale=ys), text=alt.Text("player:N" if team else "label:N"))
-    chart = ui.altair_theme(alt.layer(shade, rules, *point_layers, labels, *corners).properties(height=500))
+    # Name labels on translucent pills, placed so they never cover a dot or each other; a thin leader line
+    # ties each pill to its dot. Labels that don't fit are left to the hover tooltip.
+    name_col = "player" if team else "label"
+    examples = examples.sort_values("impact", ascending=False)
+    lab = place_labels(examples, "trust", "impact", name_col, (0, xmax), (ylo, yhi),
+                       avoid=mine if team else examples)
+    if lab.empty:
+        labels = alt.Chart(pd.DataFrame({"x": []})).mark_point()
+    else:
+        leader = alt.Chart(lab).mark_rule(color=MUTED, strokeWidth=1, opacity=.8).encode(
+            x=alt.X("trust:Q", scale=xs), y=alt.Y("impact:Q", scale=ys), x2="ax", y2="ay")
+        pill = alt.Chart(lab).mark_rect(fill="white", fillOpacity=.88, stroke="#d8cbb5", cornerRadius=11).encode(
+            x=alt.X("x0:Q", scale=xs), x2="x1", y=alt.Y("y0:Q", scale=ys), y2="y1")
+        text_ = alt.Chart(lab).mark_text(align="left", baseline="middle", fontSize=12.5, fontWeight=600,
+                                         color=INK).encode(x=alt.X("tx:Q", scale=xs), y=alt.Y("yc:Q", scale=ys),
+                                                           text=f"{name_col}:N")
+        labels = leader + pill + text_
+    chart = ui.altair_theme(alt.layer(shade, rules, *point_layers[:-1], labels, point_layers[-1], *corners) if team else
+                            alt.layer(shade, rules, *point_layers, labels, *corners).properties(height=500))
     st.altair_chart(chart, width="stretch")
     st.markdown('<p class="small">Hover over a dot for details.</p>', unsafe_allow_html=True)
 
