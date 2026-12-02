@@ -86,7 +86,7 @@ def render(team, teams, opp):
         home = g.home_team == team
         us, them = (g.home_score, g.away_score) if home else (g.away_score, g.home_score)
         n = int((calls.game_id == g.game_id).sum())
-        return (f"{pd.Timestamp(g.date).strftime('%b %-d')} · {'vs' if home else 'at'} "
+        return (f"{pd.Timestamp(g.date).strftime('%b %-d, %Y')} · {'vs' if home else 'at'} "
                 f"{g.away_team if home else g.home_team} · {'Won' if us > them else 'Lost'} {us}–{them} · "
                 f"{n} call{'s' if n != 1 else ''} we'd change")
 
