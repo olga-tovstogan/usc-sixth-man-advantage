@@ -338,21 +338,19 @@ ui.label("What it's worth")
 league = []
 if DB.get("wins"):
     league = [(f"≈{DB['wins']:.1f} wins", "League-wide, from giving close-game minutes to the right bench players",
-               f"{DB['movable_close_minutes']:,.0f} minutes across {DB['teams_with_a_move']} teams, "
-               "checked on games our labels never saw", ui.NAVY),
+               "", ui.NAVY),
               (f"{DB['gap_per_12']:+.1f} pts", "per quarter: the bench players we'd play more beat the ones we'd sit",
-               "in close moments of the season's second half, using first-half labels only", ui.BLUE)]
+               "", ui.BLUE)]
 if team:
     _mine = default_view()
     _mine = _mine[_mine.team == team]
     _w, _mv, _d, _t = wins_left(_mine)
     if _mv > 0:
         mine_tile = (f"≈{_w:.1f} wins", f"{TEAMS.get(team, team)}: left on the bench this season",
-                     f"{_mv:,.0f} close-game minutes went to bench players your team did worse with, "
-                     f"when better options were available", ui.ORANGE)
+                     "", ui.ORANGE)
     else:
         mine_tile = ("≈0 wins", f"{TEAMS.get(team, team)}: left on the bench this season",
-                     "No close-game minutes we would move with the evidence we have", ui.GRAY)
+                     "", ui.GRAY)
     ui.kpis(league + [mine_tile])
 elif league:
     ui.kpis(league)

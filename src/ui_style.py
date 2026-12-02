@@ -18,6 +18,15 @@ FONT = '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif'
 SERIF = '"Source Serif 4", Georgia, "Times New Roman", serif'
 HEAD = FONT
 
+# Faint half-court lines behind the page, like the markings on a hardwood floor.
+_COURT = ("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1500 940' fill='none' "
+          "stroke='%23b8521d' stroke-opacity='0.07' stroke-width='3'>"
+          "<rect x='570' y='20' width='360' height='570'/>"
+          "<circle cx='750' cy='590' r='180'/>"
+          "<path d='M90 20 V300 A670 670 0 0 0 1410 300 V20'/>"
+          "<circle cx='750' cy='160' r='22'/><line x1='660' y1='120' x2='840' y2='120'/>"
+          "<path d='M570 920 A180 180 0 0 1 930 920'/></svg>")
+
 # Basketball texture for buttons: seams over a pebbled orange ball.
 _SEAMS = ("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' "
           "preserveAspectRatio='none' fill='none' stroke='%23331405' stroke-opacity='0.55' stroke-width='2'>"
@@ -36,6 +45,7 @@ html, body, .stApp, p, li, label, input, button, select, textarea,
 [data-testid="stMarkdownContainer"] {{ font-family:{FONT}; }}
 .stApp {{ color:{INK}; font-feature-settings:"tnum" 1;
   background:
+    url("{_COURT}") center 40px / min(1500px, 100%) auto no-repeat,
     radial-gradient(1000px 520px at 90% -10%, rgba(226,105,42,.10), transparent 62%),
     radial-gradient(900px 520px at -10% 0%, rgba(31,111,181,.07), transparent 60%),
     linear-gradient(180deg, {MAPLE} 0%, #f5eee2 100%) fixed; }}
@@ -184,7 +194,7 @@ def next_step(html):
 def kpis(items):
     """items: (number, label, sub, color) tuples, rendered as a responsive row of cards."""
     cards = "".join(f'<div class="kpi" style="--c:{c}"><div class="num">{escape(n)}</div>'
-                    f'<div class="lbl">{escape(lbl)}</div><div class="sub">{escape(sub)}</div></div>'
+                    f'<div class="lbl">{escape(lbl)}</div>' + (f'<div class="sub">{escape(sub)}</div>' if sub else "") + '</div>'
                     for n, lbl, sub, c in items)
     st.markdown(f'<div class="kpis" style="--n:{len(items)}">{cards}</div>', unsafe_allow_html=True)
 
