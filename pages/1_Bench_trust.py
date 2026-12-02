@@ -380,6 +380,7 @@ if hc[1].button("How to use it", icon=":material/help:", width="stretch", type="
     how_to_use()
 ui.label("What it's worth")
 league = []
+_short = ["league-wide, better subs", "per quarter, better subs"]  # phone captions
 if DB.get("wins"):
     league = [(f"+{int(DB['wins'] + 0.5)} wins", "League-wide, from giving close-game minutes to the right bench players",
                "", ui.NAVY),
@@ -395,11 +396,12 @@ if team:
     else:
         mine_tile = ("0 wins", f"{TEAMS.get(team, team)}: left on the bench this season",
                      "", ui.GRAY)
-    ui.kpis(league + [mine_tile])
+    ui.kpis(league + [mine_tile], short=_short[:len(league)] + [f"{team}: left on the bench"])
 elif league:
-    ui.kpis(league)
-tab_game, tab_pre, tab_replay, tab_season = st.tabs(["1 · Make the call live", "2 · Pregame card",
-                                                     "3 · Watch a game", "4 · Plan the season"])
+    ui.kpis(league, short=_short[:len(league)])
+with st.container(key="main_tabs"):  # the key lets phones show shorter tab names (src/ui_style.py)
+    tab_game, tab_pre, tab_replay, tab_season = st.tabs(["1 · Make the call live", "2 · Pregame card",
+                                                         "3 · Watch a game", "4 · Plan the season"])
 # 3: one number every tab points back to
 _gap = wins_txt(_w) if team and _mv > 0 else None
 
@@ -680,23 +682,48 @@ with tab_season:
     # ties each pill to its dot. Labels that don't fit are left to the hover tooltip.
     name_col = "player" if team else "label"
     examples = examples.sort_values("impact", ascending=False)
-    lab = place_labels(examples, "trust", "impact", name_col, (0, xmax), (ylo, yhi),
-                       avoid=mine if team else examples)
-    if lab.empty:
-        labels = alt.Chart(pd.DataFrame({"x": []})).mark_point()
-    else:
+
+    def name_labels(examples, width=1100, height=500, font=12.5):
+        lab = place_labels(examples, "trust", "impact", name_col, (0, xmax), (ylo, yhi), width=width, height=height,
+                           avoid=mine if team else examples)
+        if lab.empty:
+            return alt.Chart(pd.DataFrame({"x": []})).mark_point()
         leader = alt.Chart(lab).mark_rule(color=MUTED, strokeWidth=1, opacity=.8).encode(
             x=alt.X("trust:Q", scale=xs), y=alt.Y("impact:Q", scale=ys), x2="ax", y2="ay")
         pill = alt.Chart(lab).mark_rect(fill="white", fillOpacity=.88, stroke="#d8cbb5", cornerRadius=11).encode(
             x=alt.X("x0:Q", scale=xs), x2="x1", y=alt.Y("y0:Q", scale=ys), y2="y1")
-        text_ = alt.Chart(lab).mark_text(align="left", baseline="middle", fontSize=12.5, fontWeight=600,
+        text_ = alt.Chart(lab).mark_text(align="left", baseline="middle", fontSize=font, fontWeight=600,
                                          color=INK).encode(x=alt.X("tx:Q", scale=xs), y=alt.Y("yc:Q", scale=ys),
                                                            text=f"{name_col}:N")
-        labels = leader + pill + text_
-    chart = ui.altair_theme(alt.layer(shade, rules, *point_layers[:-1], labels, point_layers[-1], *corners) if team else
-                            alt.layer(shade, rules, *point_layers, labels, *corners).properties(height=500))
-    st.altair_chart(chart, width="stretch")
-    st.markdown('<p class="small">Hover over a dot for details.</p>', unsafe_allow_html=True)
+        return leader + pill + text_
+
+    def league_map(narrow):
+        if not narrow:
+            labels = name_labels(examples)
+            return ui.altair_theme(
+                alt.layer(shade, rules, *point_layers[:-1], labels, point_layers[-1], *corners) if team else
+                alt.layer(shade, rules, *point_layers, labels, *corners).properties(height=500))
+        # Phones: no corner words (they collide at this width; a key sits under the chart), shorter axis
+        # titles, and only the few names that matter: your Rethink players and your best Play-more player.
+        if team:
+            few = pd.concat([mine[mine.quadrant == RETHINK].nsmallest(3, "impact"),
+                             mine[mine.quadrant == PLAY_MORE].nlargest(1, "impact")])
+            few = few if len(few) else examples.head(4)
+        else:
+            few = examples.head(4)
+        labels = name_labels(few.sort_values("impact", ascending=False), width=320, height=380, font=11)
+        enc = {"x": x_enc.title("Close-game share  →"), "y": y_enc.title("Team does better (pts/qtr)  →")}
+        pts = [layer.encode(**enc) for layer in point_layers]
+        return ui.altair_theme(alt.layer(shade, rules, *pts[:-1], labels, pts[-1]).properties(height=380))
+
+    def narrow_map():
+        st.altair_chart(league_map(True), width="stretch")
+        st.markdown('<div class="quadkey"><div>↖ <b style="color:%s">%s</b></div><div>↗ %s</div>'
+                    '<div>↙ %s</div><div>↘ <b style="color:%s">%s</b></div></div>'
+                    % (BLUE, PLAY_MORE, KEEP, FINE, ORANGE, RETHINK), unsafe_allow_html=True)
+
+    ui.by_width("league_map", lambda: st.altair_chart(league_map(False), width="stretch"), narrow_map)
+    st.markdown('<p class="small">Tap or hover over a dot for details.</p>', unsafe_allow_html=True)
 
     if team and not (g.team == team).any():
         st.info("None of your substitutes has enough minutes in these games, so the player list below shows the "

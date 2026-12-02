@@ -89,6 +89,30 @@ h4 {{ font-size:1.05rem !important; font-weight:700 !important; }}
 /* Headline numbers */
 .kpis {{ display:grid; grid-template-columns:repeat(var(--n, 3), 1fr); gap:14px; margin:6px 0 24px; }}
 @media (max-width:900px) {{ .kpis {{ grid-template-columns:1fr; }} }}
+.kpi .lbl .short {{ display:none; }}
+
+/* Phones (640px and narrower): compact headline strip, short tab names, phone-only chart versions */
+@media (min-width:641px) {{ [class*="st-key-narrow_"] {{ display:none !important; }} }}
+@media (max-width:640px) {{
+  [class*="st-key-wide_"] {{ display:none !important; }}
+  .kpis.compact {{ grid-template-columns:repeat(var(--n, 3), 1fr); gap:8px; margin:4px 0 16px; }}
+  .kpis.compact .kpi {{ padding:12px 10px 10px; border-radius:14px; }}
+  .kpis.compact .kpi::after {{ display:none; }}
+  .kpis.compact .num {{ font-size:1.35rem; }}
+  .kpis.compact .lbl {{ font-size:.78rem; margin-top:4px; line-height:1.3; }}
+  .kpis.compact .lbl .long, .kpis.compact .sub {{ display:none; }}
+  .kpis.compact .lbl .short {{ display:inline; }}
+  .st-key-main_tabs [role="tab"] p {{ font-size:0 !important; }}
+  .st-key-main_tabs [role="tab"] {{ padding:10px 7px !important; }}
+  .st-key-main_tabs [role="tablist"] {{ gap:2px !important; padding:4px !important; }}
+  .st-key-main_tabs [role="tab"] p::after {{ font-size:.8rem; }}
+  .st-key-main_tabs [role="tab"]:nth-child(1) p::after {{ content:"1 · Live call"; }}
+  .st-key-main_tabs [role="tab"]:nth-child(2) p::after {{ content:"2 · Pregame"; }}
+  .st-key-main_tabs [role="tab"]:nth-child(3) p::after {{ content:"3 · Watch"; }}
+  .st-key-main_tabs [role="tab"]:nth-child(4) p::after {{ content:"4 · Season"; }}
+}}
+.quadkey {{ display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:4px 0 8px; font-size:.82rem; line-height:1.3; }}
+.quadkey div {{ border:1px solid var(--line); border-radius:8px; padding:6px 8px; background:{SURFACE}; color:{INK2}; }}
 .kpi {{ background:var(--card); border:1px solid var(--line); border-radius:18px; padding:22px 24px 20px;
   box-shadow:var(--shadow); position:relative; overflow:hidden; }}
 .kpi::before {{ content:""; position:absolute; inset:0 0 auto 0; height:4px; background:var(--c); }}
@@ -196,12 +220,25 @@ def next_step(html):
     st.markdown(f'<div class="next"><b>Next step →</b> {html}</div>', unsafe_allow_html=True)
 
 
-def kpis(items):
-    """items: (number, label, sub, color) tuples, rendered as a responsive row of cards."""
+def kpis(items, short=None):
+    """items: (number, label, sub, color) tuples, rendered as a responsive row of cards.
+    short: optional phone labels, one per item; on phones the cards then shrink into one row."""
+    short = short or [None] * len(items)
     cards = "".join(f'<div class="kpi" style="--c:{c}"><div class="num">{escape(n)}</div>'
-                    f'<div class="lbl">{escape(lbl)}</div>' + (f'<div class="sub">{escape(sub)}</div>' if sub else "") + '</div>'
-                    for n, lbl, sub, c in items)
-    st.markdown(f'<div class="kpis" style="--n:{len(items)}">{cards}</div>', unsafe_allow_html=True)
+                    f'<div class="lbl"><span class="long">{escape(lbl)}</span>'
+                    + (f'<span class="short">{escape(sh)}</span>' if sh else "") + '</div>'
+                    + (f'<div class="sub">{escape(sub)}</div>' if sub else "") + '</div>'
+                    for (n, lbl, sub, c), sh in zip(items, short))
+    cls = "kpis compact" if any(short) else "kpis"
+    st.markdown(f'<div class="{cls}" style="--n:{len(items)}">{cards}</div>', unsafe_allow_html=True)
+
+
+def by_width(key, wide, narrow):
+    """Draw wide() on laptops and narrow() on phones (640px and narrower); CSS hides the other one."""
+    with st.container(key=f"wide_{key}"):
+        wide()
+    with st.container(key=f"narrow_{key}"):
+        narrow()
 
 
 def chips(items):
