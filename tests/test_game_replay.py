@@ -105,6 +105,11 @@ def test_replay_tab_summary_and_calls():
     app.toggle(key="rp_all").set_value(True).run()
     assert not app.exception
     assert any("Coach:" in m.value for m in app.markdown)
-    other = pd.read_csv(REPLAY / "games.csv", dtype={"game_id": str}).game_id.iloc[3]
-    app.selectbox(key="rp_game").set_value(other).run()
+    pick = next(s for s in app.selectbox if (s.key or "").startswith("rp_game_"))
+    assert pick.label.startswith("Pick a ")  # only the picked team's games
+    games = pd.read_csv(REPO / "deploy" / "2025-2026" / "scouting" / "games.csv", dtype={"game_id": str})
+    team = pick.key.removeprefix("rp_game_")
+    mine = games[(games.home_team == team) | (games.away_team == team)]
+    assert len(mine) >= 82
+    pick.set_value(mine.game_id.iloc[3]).run()
     assert not app.exception
