@@ -1,7 +1,10 @@
-"""Launch the local, single-season coaching decision dashboard."""
+"""Hosted dashboard entry point (Streamlit Community Cloud main file: app.py, branch olga-dashboard).
 
-from src.interface import render
+Opens the Bench trust page, with the Game replay tab first. Same page as streamlit_app.py.
+The older detailed coach tool still runs locally with `streamlit run coach_tool.py`.
+"""
 
+import streamlit as st
 
-if __name__ == "__main__":
-    render()
+st.navigation([st.Page("pages/1_Bench_trust.py", title="Bench trust", icon="🏀", default=True)],
+              position="hidden").run()

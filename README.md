@@ -37,6 +37,7 @@ python -m src.export_navya                          # aggregate files for the pa
 python -m src.navya_checks                          # backtest, minutes-load check, points-to-wins -> checks.json
 python -m src.navya_checks2                         # plus-minus comparison, robustness, teammates, ahead/behind, fatigue
 python -m src.decision_value                        # decision backtest in wins, pace check, win-probability grid for the page
+python -m src.game_replay                           # Game replay tab: 40 close games, every bench call scored -> deploy/2025-2026/replay
 
 python -m pytest
 python -m streamlit run streamlit_app.py
@@ -44,14 +45,16 @@ python -m streamlit run streamlit_app.py
 
 The committed `deploy/` files are enough to run the dashboard, so the extract and build steps are optional. If `data/processed/win_prob_grid.csv` is left from an older run, delete it before `src.pipeline` so the model is refit on 2025-26.
 
-**Hosting:** Streamlit Community Cloud, main file `streamlit_app.py`, Python 3.12+.
+**Hosting:** Streamlit Community Cloud, branch `olga-dashboard`, main file `app.py` (same page as `streamlit_app.py`), Python 3.12+.
 
 ## Structure
 
 | Path | What it does |
 |---|---|
 | `streamlit_app.py` | Entry point; opens the Bench trust page |
-| `pages/1_Bench_trust.py` | The dashboard (both tabs and pop-ups) |
+| `app.py` | Hosted entry point; same page as `streamlit_app.py` |
+| `pages/1_Bench_trust.py` | The dashboard (all tabs and pop-ups) |
+| `src/game_replay.py`, `src/replay_ui.py` | Game replay: rebuild 40 close games, score every bench call against our pick (leave-one-game-out), and the replay tab |
 | `src/extract.py`, `loading.py`, `cleaning.py` | Checksum-verified extraction and reading of the supplied season |
 | `src/validation.py`, `validate_extra.py` | Game checks; games that can't be rebuilt reliably are set aside with a reason |
 | `src/reconstruction.py`, `possessions.py` | Rebuild every stretch of play with its ten players; every point and second adds up |
@@ -62,7 +65,7 @@ The committed `deploy/` files are enough to run the dashboard, so the extract an
 | `src/export_navya.py`, `navya_checks.py` | Dashboard data and the backtest / wins checks |
 | `tests/` | Tests for each transformation, the metric and the page |
 | `docs/` | Methodology, win probability, validation, findings |
-| `app.py`, `src/interface.py` | Earlier detailed coach's tool (runs locally from `data/processed`) |
+| `coach_tool.py`, `src/interface.py` | Earlier detailed coach's tool (runs locally from `data/processed`) |
 
 ## Tests
 
