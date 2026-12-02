@@ -23,6 +23,7 @@ from src.metrics import summarize as metric_summary  # noqa: E402
 from src.label_layout import place_labels  # noqa: E402
 from src import ui_style as ui  # noqa: E402
 from src import replay_ui  # noqa: E402
+from src import scouting_ui  # noqa: E402
 from src.decision_value import moment_bands, wp_gain  # noqa: E402
 
 ROOT = REPO / "deploy" / "2025-2026" / "navya"
@@ -522,6 +523,7 @@ with tab_pre:
         txt = re.sub(r"<[^>]+>", "", txt)
         st.download_button("Download printable card", txt, file_name=f"{team}_close_game_card.txt",
                            icon=":material/print:")
+        scouting_ui.render(team, TEAMS)
 
     ui.next_step("<b>4 · Plan the season</b>: what better minutes are worth in wins.")
 

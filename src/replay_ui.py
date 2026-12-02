@@ -95,6 +95,35 @@ def call_line(c):
     return f"- {when} · Coach: {did} · no clear best option"
 
 
+def step_view(tl, calls, side, g, state_key, widget_prefix):
+    """Previous/Next through a team's bench calls in one game, marked on the win-chance line."""
+    now = None
+    if len(calls):
+        key = f"{state_key}_step"
+        st.session_state.setdefault(key, 0)
+        st.session_state[key] = min(st.session_state[key], len(calls) - 1)
+
+        def move(d):
+            st.session_state[key] = min(max(st.session_state[key] + d, 0), len(calls) - 1)
+
+        i = st.session_state[key]
+        c = calls.iloc[i]
+        now = c.elapsed
+        score = wp_at(tl, now)
+        mine_pts, opp_pts = (score.away_score, score.home_score) if side == g.away_team else \
+            (score.home_score, score.away_score)
+        opp = g.home_team if side == g.away_team else g.away_team
+        with st.container(border=True):
+            b = st.columns([1, 1, 5], vertical_alignment="center")
+            b[0].button("◀ Previous", key=f"{widget_prefix}_prev", on_click=move, args=(-1,), disabled=i == 0,
+                        width="stretch")
+            b[1].button("Next ▶", key=f"{widget_prefix}_next", on_click=move, args=(1,),
+                        disabled=i == len(calls) - 1, type="primary", width="stretch")
+            b[2].markdown(f"**Bench call {i + 1} of {len(calls)}** · {side} {int(mine_pts)}, {opp} {int(opp_pts)}")
+            st.markdown(call_line(c)[2:])
+    st.altair_chart(chart(tl, calls, side, g, now), width="stretch")
+
+
 def render(team, teams):
     st.markdown('<div class="section-tag">For the GM: review a real game</div>', unsafe_allow_html=True)
     st.markdown("## What if our tool had been on the bench?")
@@ -132,29 +161,7 @@ def render(team, teams):
                   "A model estimate, one typical 4-minute stint per call, not a sure result", ui.ORANGE)])
     else:
         st.markdown(f"No {side} bench call in this game had a clear best option.")
-    now = None
-    if len(calls):
-        key = f"rp_step_{gid}_{side}"
-        st.session_state.setdefault(key, 0)
-
-        def move(d):
-            st.session_state[key] = min(max(st.session_state[key] + d, 0), len(calls) - 1)
-
-        i = st.session_state[key]
-        c = calls.iloc[i]
-        now = c.elapsed
-        score = wp_at(tl, now)
-        mine_pts, opp_pts = (score.away_score, score.home_score) if side == g.away_team else \
-            (score.home_score, score.away_score)
-        opp = g.home_team if side == g.away_team else g.away_team
-        with st.container(border=True):
-            b = st.columns([1, 1, 5], vertical_alignment="center")
-            b[0].button("◀ Previous", key="rp_prev", on_click=move, args=(-1,), disabled=i == 0, width="stretch")
-            b[1].button("Next ▶", key="rp_next", on_click=move, args=(1,), disabled=i == len(calls) - 1,
-                        type="primary", width="stretch")
-            b[2].markdown(f"**Bench call {i + 1} of {len(calls)}** · {side} {int(mine_pts)}, {opp} {int(opp_pts)}")
-            st.markdown(call_line(c)[2:])
-    st.altair_chart(chart(tl, calls, side, g, now), width="stretch")
+    step_view(tl, calls, side, g, f"rp_{gid}_{side}", "rp")
     with st.expander(f"The calls we'd change ({len(differ)})", expanded=False):
         every = st.toggle("Show every bench call", key="rp_all")
         rows = calls if every else differ
