@@ -101,24 +101,52 @@ ex, bands, roles = load()
 # ---------- Shared header and team choice ----------
 team_list = sorted(ex.team.unique())
 qp_team = st.query_params.get("team")
-@st.dialog("How to use this dashboard")
+@st.dialog("How to use it", width="large")
 def how_to_use():
-    st.markdown("**1 · Watch a game** replays a real close game: at every substitution, did the coach pick the "
-                "player we would have picked, and what was the difference worth?\n\n"
-                "**2 · Make the call live** is for the coach: who to send in at a specific moment tonight.\n\n"
-                "**3 · Pregame card** is the same advice on one page, to take to the bench.\n\n"
-                "**4 · Plan the season** is for the general manager: rotations, roster moves and next season.\n\n"
-                "The two can disagree, because one moment is not the whole season. We use the same measure in both "
-                "and adjust for how strong the opponent was.")
-    st.markdown("#### Why we built this")
-    st.markdown("Your bench decides close games. When a game is close and nearly over, you choose which "
-                "substitutes to trust. If those choices don't match who actually helps your team, you are losing "
-                "close games on the bench. We call this the **Bench Trust Gap**: the gap between who you trust in "
-                "close games and who actually helps your team. This report shows you where your gap is and what "
-                "closing it is worth.")
-    st.markdown("#### Our two measures")
-    st.markdown(f"**1. Does your team do better with this player?** {HELP_IMPACT}\n\n"
-                f"**2. How much do you trust them?** {HELP_TRUST}")
+    g1, g2, g3, g4 = st.tabs(["Start", "The four tabs", "Words explained", "How we know"])
+    with g1:
+        st.markdown("**The problem.** When a game is close and nearly over, the coach picks which bench players go "
+                    "in. Often they pick players the team does worse with, while better options sit. We call this the "
+                    "**Bench Trust Gap**.\n\n"
+                    "**How to use it.** 1. Pick your team at the top. 2. Open the tabs left to right. Every number "
+                    "updates for your team.\n\n"
+                    "**The three numbers at the top.** Wins the whole league leaves on the bench; how much better the "
+                    "bench players we'd play more did than the ones we'd sit, in games our labels never saw; and "
+                    "your own team's wins left on the bench.")
+    with g2:
+        st.markdown("**1 · Watch a game.** A real close game, replayed. Press Play, or jump by quarter or 3 "
+                    "minutes. The line is your team's chance of winning. Each dot is a substitution: blue = the "
+                    "coach made the same call as our tool, orange diamond = we'd have sent someone else (bigger = "
+                    "worth more). The cards on the right say who should have gone in and what it was worth.\n\n"
+                    "**2 · Make the call live.** Set the minutes left and the score, rule out anyone hurt or tired, "
+                    "and read the best bench player to send in now, with the win chance it adds.\n\n"
+                    "**3 · Pregame card.** The same advice on one page: who to send in when a close game is going "
+                    "your way, when you're behind, and who to hold back. Download it for the bench.\n\n"
+                    "**4 · Plan the season.** Each dot is a bench player. Up = the team does better with them. "
+                    "Right = the coach uses them more when it's close. The blue corner (top left) = play them more; "
+                    "the orange corner (bottom right) = rethink their close-game minutes. The dashed line is the "
+                    "typical bench player. Below the map, move minutes between players to see the wins it adds.")
+    with g3:
+        ui.glossary([
+            ("Close-game moment", "The minutes where one basket can decide who wins: close score, little time left "
+                                  "(the top eighth of moments by stakes)."),
+            ("Win chance", "How likely a team is to win from this score with this much time left, from every "
+                           "2025-26 game."),
+            ("Points per quarter", "How many more points the team scores than it allows, per 12 minutes, with this "
+                                   "player on, compared with similar moments without them."),
+            ("Trust", "The share of a bench player's minutes the coach gives them in close-game moments."),
+            ("Bench Trust Gap", "Close-game minutes going to bench players the team does worse with, while better "
+                                "ones sit."),
+        ])
+        st.markdown(f"**Does your team do better with this player?** {HELP_IMPACT}\n\n"
+                    f"**How much does the coach trust them?** {HELP_TRUST}")
+    with g4:
+        st.markdown("Every number uses only the supplied 2025-26 play-by-play. We adjust for how strong the "
+                    "opponent was, and for small samples we pull estimates toward zero. The headline was checked on "
+                    "the second half of the season using labels built from the first half only. These are "
+                    "associations, not proof that one player caused a result.")
+        st.markdown("**The replay**")
+        st.markdown(replay_ui.METHOD_MD)
 
 
 @st.cache_data
@@ -300,21 +328,12 @@ def entry_table(reason):
 
 
 hc = st.columns([1.35, 2.2, 1.05], vertical_alignment="bottom")
-team = hc[0].selectbox("Step 1 · Pick your team", team_list,
+team = hc[0].selectbox("1 · Pick your team", team_list,
                        index=team_list.index(qp_team if qp_team in team_list else "BOS"),
                        placeholder="Choose a team", format_func=lambda t: f"{TEAMS.get(t, t)} ({t})")
-hc[1].markdown('<div class="hint"><b>Step 2 ·</b> Go through the four tabs below, left to right. '
-               'Start with <b>1 · Watch a game</b>.</div>', unsafe_allow_html=True)
-with hc[2].popover("Words explained", icon=":material/menu_book:", width="stretch"):
-    ui.glossary([
-        ("Close-game moment", "The minutes where one basket can decide who wins: close score, little time left."),
-        ("Win chance", "How likely a team is to win from this score with this much time left (every 2025-26 game)."),
-        ("Points per quarter", "How many more points the team scores than it allows, per 12 minutes, with this player on."),
-        ("Trust", "The share of a bench player's minutes the coach gives them in close-game moments."),
-        ("Bench Trust Gap", "Close-game minutes going to bench players the team does worse with, while better ones sit."),
-    ])
-    if st.button("Full guide", icon=":material/help:"):
-        how_to_use()
+hc[1].markdown('<div class="hint"><b>2 ·</b> Open the tabs below, left to right.</div>', unsafe_allow_html=True)
+if hc[2].button("How to use it", icon=":material/help:", width="stretch", type="primary"):
+    how_to_use()
 ui.label("What it's worth")
 league = []
 if DB.get("wins"):
@@ -350,9 +369,6 @@ game_pick = None
 with tab_game:
     st.markdown('<div class="section-tag">For the coach, on the bench tonight</div>', unsafe_allow_html=True)
     st.markdown("## Who should check in right now?")
-    ui.howto(["Set the minutes left and the score with the two sliders.",
-              "Rule out anyone who is hurt or tired.",
-              "Read the card: the best bench player to send in, and the win chance it adds."])
     OPP = {"Any opponent lineup": None, "Their starters (3+ on court)": ["3–5 starters"],
            "Their bench (0–2 starters)": ["0–2 starters"]}
     with st.container(border=True):
@@ -479,16 +495,13 @@ with tab_game:
                             'team did worse than in similar moments, so think twice before a change there.</p>',
                             unsafe_allow_html=True)
 
-    ui.next_step("Open <b>3 · Pregame card</b> for a one-page list you can take to the bench.")
+    ui.next_step("<b>3 · Pregame card</b>: the same advice on one page.")
 
 
 # ---------- Tab 2: Pregame card ----------
 with tab_pre:
     st.markdown('<div class="section-tag">For the coach, before tip-off</div>', unsafe_allow_html=True)
     st.markdown("## Your close-game list")
-    ui.howto(["Read who to send in when a close game is going your way, and when you're behind.",
-              "Note who to hold back when the game is tight.",
-              "Download it and take it to the bench."])
     if not team:
         st.info("Choose your team above to get the card.")
     elif load_moments() is None:
@@ -508,16 +521,13 @@ with tab_pre:
         for col, (title, rows) in zip(cols, blocks):
             col.markdown(f'<div class="verdict"><b>{title}</b><br>' + "<br>".join(rows) + '</div>',
                          unsafe_allow_html=True)
-        st.markdown('<p class="small">Close game = the moments that decide games (top eighth by stakes). The number '
-                    '= points per quarter: how much better your team did with them in those moments than without them. Hold back '
-                    '= substitutes your team did worse with in close games this season.</p>', unsafe_allow_html=True)
         txt = f"{name}: close-game bench card (2025-26)\n\n" + "\n\n".join(
             title.upper() + "\n" + "\n".join(rows) for title, rows in blocks)
         txt = re.sub(r"<[^>]+>", "", txt)
         st.download_button("Download printable card", txt, file_name=f"{team}_close_game_card.txt",
                            icon=":material/print:")
 
-    ui.next_step("Open <b>4 · Plan the season</b> to see how many wins better close-game minutes add.")
+    ui.next_step("<b>4 · Plan the season</b>: what better minutes are worth in wins.")
 
 
 # ---------- Tab 3: After the Season ----------
@@ -525,10 +535,6 @@ with tab_season:
     st.markdown('<div class="section-tag">For the general manager, planning rotations and the roster</div>',
                 unsafe_allow_html=True)
     st.markdown("## Are your close-game minutes going to the right substitutes?")
-    ui.howto(["Find your team's dots on the map: up = the team does better with them, right = the coach uses them more "
-              "when it's close.",
-              "Blue corner = play them more. Orange corner = rethink their close-game minutes.",
-              "Scroll down to try moving minutes and see the wins it adds."])
     recent = st.radio("Games", ["Whole season", "Last 15 games"], horizontal=True,
                       help="Last 15 games shows recent form: each team's last 15 games.")
     f = ex.merge(roles[roles.bench_game_share >= 0.5][["team", "player"]], on=["team", "player"])
@@ -597,9 +603,7 @@ with tab_season:
         x=alt.X("trust:Q", scale=xs), y=alt.Y("ly:Q", scale=ys), text=alt.Text("player:N" if team else "label:N"))
     chart = ui.altair_theme(alt.layer(shade, rules, *point_layers, labels, *corners).properties(height=500))
     st.altair_chart(chart, width="stretch")
-    st.markdown(f'<p class="small">Hover over any dot for details. The dashed line is the typical substitute '
-                f'({cut:.0%} of their minutes in close-game moments); the solid line means "no better, no worse".</p>',
-                unsafe_allow_html=True)
+    st.markdown('<p class="small">Hover over a dot for details.</p>', unsafe_allow_html=True)
 
     if team and not (g.team == team).any():
         st.info("None of your substitutes has enough minutes in these games, so the player list below shows the "
@@ -797,5 +801,4 @@ with tab_season:
              "Minutes": "{:,.0f}"}), hide_index=True, width="stretch")
 
 with tab_season:
-    ui.next_step("Go back to <b>1 · Watch a game</b> and replay one of your team's close games to see these calls "
-                 "play out.")
+    ui.next_step("Back to <b>1 · Watch a game</b> to see these calls in a real game.")

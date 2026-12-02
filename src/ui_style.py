@@ -7,9 +7,9 @@ from html import escape
 
 import streamlit as st
 
-CARDINAL, GOLD, NAVY = "#c8414b", "#f2c14e", "#162033"
+CARDINAL, GOLD, NAVY = "#c8414b", "#f2c14e", "#2a3a57"
 BLUE, ORANGE, GRAY = "#338ced", "#e76624", "#5b6478"   # data colors, validated for the dark surface
-INK, INK2, MUTED = "#f1f5f9", "#cbd5e1", "#8b96ab"
+INK, INK2, MUTED = "#f5f7fb", "#d6deea", "#a7b3c7"
 GRID, LINE, SOFT = "rgba(255,255,255,.07)", "rgba(255,255,255,.10)", "rgba(255,255,255,.04)"
 SURFACE = "#111a2e"
 FONT = '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif'
@@ -28,15 +28,15 @@ _COURT = ("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewB
 _CSS = f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap');
-:root {{ --line:{LINE}; --soft:{SOFT}; --card:linear-gradient(180deg, rgba(255,255,255,.065), rgba(255,255,255,.025));
+:root {{ --line:{LINE}; --soft:{SOFT}; --card:linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.05));
   --shadow:0 1px 0 rgba(255,255,255,.05) inset, 0 18px 40px rgba(0,0,0,.35); }}
 html, body, .stApp, p, li, label, input, button, select, textarea,
 [data-testid="stMarkdownContainer"] {{ font-family:{FONT}; }}
 .stApp {{ color:{INK}; font-feature-settings:"tnum" 1;
   background:
     url("{_COURT}") center 40px / min(1500px, 100%) auto no-repeat,
-    radial-gradient(1100px 620px at 88% -8%, rgba(120,160,220,.10), transparent 62%),
-    linear-gradient(180deg, #1c2840 0%, {NAVY} 50%, #141c2d 100%) fixed; }}
+    radial-gradient(1100px 620px at 88% -8%, rgba(160,190,235,.12), transparent 62%),
+    linear-gradient(180deg, #33456a 0%, {NAVY} 45%, #26354f 100%) fixed; }}
 header[data-testid="stHeader"] {{ background:transparent; height:0; }}
 .stAppDeployButton, [data-testid="stToolbar"], [data-testid="stDecoration"] {{ display:none !important; }}
 .block-container {{ max-width:1260px; padding-top:1.8rem; padding-bottom:4rem; }}

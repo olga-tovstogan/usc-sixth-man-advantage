@@ -29,7 +29,7 @@ CSS = f"""
 .sb {{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:1rem;padding:1.3rem 1.6rem 1.1rem;
   border-radius:18px;color:#fff;margin-top:.4rem;border:1px solid {ui.LINE};
   background:radial-gradient(600px 200px at 50% -40%, rgba(242,193,78,.22), transparent 70%),
-             linear-gradient(135deg,#22304d 0%,#1a2540 60%,#1f1d33 100%);box-shadow:0 14px 30px rgba(0,0,0,.28);}}
+             linear-gradient(135deg,#1e2a44 0%,#18233a 60%,#1d1c31 100%);box-shadow:0 14px 30px rgba(0,0,0,.28);}}
 .sb .tm {{display:flex;flex-direction:column;}}
 .sb .tm.r {{align-items:flex-end;text-align:right;}}
 .sb .ab {{font:700 .74rem/1 Inter,sans-serif;letter-spacing:.16em;color:#94a3b8;}}
@@ -117,6 +117,20 @@ def wp_at(tl, t):
     i = int(np.searchsorted(tl.elapsed.to_numpy(), t, side="right")) - 1
     return tl.iloc[max(i, 0)]
 
+
+METHOD_MD = ("- **Games**: the 40 closest finishes of the 2025-26 season (final margin 5 or less), "
+            "ranked by how much the win chance swung in the 4th quarter, how often the lead changed, and overtime.\n"
+            "- **Win chance** comes from our score-and-clock model fit on all 2025-26 games (it only knows the score "
+            "and time left, not who is playing; its accuracy was checked on games it did not see).\n"
+            "- **Bench calls**: every time a reserve checked in, except when the game was already decided. "
+            "Starters returning from rest are not counted.\n"
+            "- **Our pick** uses the same measure as the *Make the call live* card, but built **without this game**: "
+            "how the team did with each reserve in this kind of moment (time, score, the other team's lineup), "
+            "compared with similar moments without them, over the rest of the season. Only reserves who were "
+            "on the bench at that moment count as options. Differences under half a point per quarter count as a tie.\n"
+            "- **Win chance difference** is a model estimate: the points-per-quarter gap over one typical "
+            "4.3-minute stint, turned into win chance at that score and time. It shows the size of the "
+            "decision, not proof that a different player would have changed the result.")
 
 STEP = 180  # seconds: the replay steps through the game 3 minutes at a time
 
@@ -254,11 +268,6 @@ def render(team, teams):
     st.markdown(CSS, unsafe_allow_html=True)
     st.markdown('<div class="section-tag">For the front office · replay a real game</div>', unsafe_allow_html=True)
     st.markdown("## Replay a game: would our tool have made the same calls?")
-    ui.howto(["Pick a game, press <b style='color:inherit'>Play</b>, or step 3 minutes at a time.",
-              "The line is your team's chance of winning. Each dot is a substitution: "
-              "<b style='color:#338ced'>blue</b> = same call as our tool, "
-              "<b style='color:#e76624'>orange</b> = we'd have sent someone else.",
-              "The cards on the right say who should have gone in, and what it was worth."])
     games, timeline, subs = load()
     if games is None:
         st.info("Replay data is missing. Run `python -m src.game_replay` first.")
@@ -325,7 +334,7 @@ def render(team, teams):
         row = wp_at(tl, t)
         opp_side = g.away_team if side == g.home_team else g.home_team
         # Quarter by quarter: jump to the end of any quarter; played quarters show their score, win-chance change, calls
-        st.markdown('<div class="feedhead" style="margin-top:.4rem">Quarter by quarter · tap to jump to its end</div>',
+        st.markdown('<div class="feedhead" style="margin-top:.4rem">Jump to a quarter</div>',
                     unsafe_allow_html=True)
         per = periods(end)
         qc = st.columns(len(per))
@@ -393,18 +402,3 @@ def render(team, teams):
         ui.kpis(tiles)
 
     stage()
-    with st.expander("How the replay works, and what it does not claim"):
-        st.markdown(
-            "- **Games**: the 40 closest finishes of the 2025-26 season (final margin 5 or less), "
-            "ranked by how much the win chance swung in the 4th quarter, how often the lead changed, and overtime.\n"
-            "- **Win chance** comes from our score-and-clock model fit on all 2025-26 games (it only knows the score "
-            "and time left, not who is playing; its accuracy was checked on games it did not see).\n"
-            "- **Bench calls**: every time a reserve checked in, except when the game was already decided. "
-            "Starters returning from rest are not counted.\n"
-            "- **Our pick** uses the same measure as the *During the game* card, but built **without this game**: "
-            "how the team did with each reserve in this kind of moment (time, score, the other team's lineup), "
-            "compared with similar moments without them, over the rest of the season. Only reserves who were "
-            "on the bench at that moment count as options. Differences under half a point per quarter count as a tie.\n"
-            "- **Win chance difference** is a model estimate: the points-per-quarter gap over one typical "
-            "4.3-minute stint, turned into win chance at that score and time. It shows the size of the "
-            "decision, not proof that a different player would have changed the result.")
