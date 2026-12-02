@@ -146,8 +146,6 @@ def how_to_use():
                     "opponent was, and for small samples we pull estimates toward zero. The headline was checked on "
                     "the second half of the season using labels built from the first half only. These are "
                     "associations, not proof that one player caused a result.")
-        st.markdown("**The replay**")
-        st.markdown(replay_ui.METHOD_MD)
 
 
 @st.cache_data
