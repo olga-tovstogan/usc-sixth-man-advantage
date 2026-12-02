@@ -6,6 +6,8 @@ the verdicts, picks and win-chance differences are computed and tested in src/ga
 
 from pathlib import Path
 
+import time
+
 import altair as alt
 import numpy as np
 import pandas as pd
@@ -84,6 +86,23 @@ def chart(tl, calls, side, g, now=None):
     return ui.altair_theme(alt.layer(*layers).properties(height=260))
 
 
+def wp_words(x):
+    """Win chance in whole points for coaches: '+2 points of win chance', 'under 1 point of win chance'."""
+    n = int(round(abs(x) * 100))
+    return "under 1 point of win chance" if n == 0 else f"{'+' if x >= 0 else '-'}{n} point{'s' if n != 1 else ''} of win chance"
+
+
+def result_line(c):
+    """What this one call was worth, shown on its own step."""
+    if c.verdict == "ours" and c.wp_diff >= 0.0005:
+        return f"Sending **{c.our_pick}** instead was worth about **{wp_words(c.wp_diff)}**."
+    if c.verdict == "ours":
+        return f"We'd send **{c.our_pick}**, but it would barely change the win chance."
+    if c.verdict == "match":
+        return "The coach made our call here."
+    return "No player stood out here, so either choice was fine."
+
+
 def call_line(c):
     """One short line per bench call: when, what the coach did, what we'd do, what it was worth."""
     margin = "tied" if c.margin == 0 else f"{'up' if c.margin > 0 else 'down'} {abs(c.margin)}"
@@ -91,7 +110,7 @@ def call_line(c):
     when = f"**{period_clock(c.period, c.remaining_seconds)}, {margin}**" + (f" · :gray-badge[{tag}]" if tag else "")
     did = f"{c.player_in} in for {c.player_out}"
     if c.verdict == "ours":
-        worth = f" ({c.wp_diff * 100:+.1f} pts win chance)" if c.wp_diff >= 0.0005 else ""
+        worth = f" ({wp_words(c.wp_diff)})" if c.wp_diff >= 0.0005 else ""
         flag = " · on the season's rethink list" if getattr(c, "coach_rethink", False) else ""
         return f"- {when} · Coach: {did}{flag} · We'd send: **{c.our_pick}**{worth}"
     if c.verdict == "match":
@@ -99,33 +118,65 @@ def call_line(c):
     return f"- {when} · Coach: {did} · no clear best option"
 
 
+PLAY_SECONDS = 3
+
+
 def step_view(tl, calls, side, g, state_key, widget_prefix):
-    """Previous/Next through a team's bench calls in one game, marked on the win-chance line."""
-    now = None
-    if len(calls):
-        key = f"{state_key}_step"
+    """Previous/Next/Play through a team's bench calls in one game, marked on the win-chance line."""
+    key, play = f"{state_key}_step", f"{state_key}_play"
+    playing = bool(len(calls)) and st.session_state.get(play, False)
+
+    @st.fragment(run_every=PLAY_SECONDS if playing else None)
+    def view():
+        if not len(calls):
+            st.altair_chart(chart(tl, calls, side, g), width="stretch")
+            return
         st.session_state.setdefault(key, 0)
         st.session_state[key] = min(st.session_state[key], len(calls) - 1)
+        if st.session_state.get(play) and time.time() - st.session_state.get(f"{play}_t", 0) >= PLAY_SECONDS - 0.5:
+            if st.session_state.get(f"{play}_started"):  # the first tick shows the call we start on
+                st.session_state[key] += 1
+            st.session_state[f"{play}_started"], st.session_state[f"{play}_t"] = True, time.time()
+            if st.session_state[key] >= len(calls) - 1:
+                st.session_state[key], st.session_state[play] = len(calls) - 1, False
+                st.rerun()  # stop the timer
+        _step(tl, calls, side, g, key, play, widget_prefix)
 
-        def move(d):
-            st.session_state[key] = min(max(st.session_state[key] + d, 0), len(calls) - 1)
+    view()
 
-        i = st.session_state[key]
-        c = calls.iloc[i]
-        now = c.elapsed
-        score = wp_at(tl, now)
-        mine_pts, opp_pts = (score.away_score, score.home_score) if side == g.away_team else \
-            (score.home_score, score.away_score)
-        opp = g.home_team if side == g.away_team else g.away_team
-        with st.container(border=True):
-            b = st.columns([1, 1, 5], vertical_alignment="center")
-            b[0].button("◀ Previous", key=f"{widget_prefix}_prev", on_click=move, args=(-1,), disabled=i == 0,
-                        width="stretch")
-            b[1].button("Next ▶", key=f"{widget_prefix}_next", on_click=move, args=(1,),
-                        disabled=i == len(calls) - 1, type="primary", width="stretch")
-            b[2].markdown(f"**Bench call {i + 1} of {len(calls)}** · {side} {int(mine_pts)}, {opp} {int(opp_pts)}")
-            st.markdown(call_line(c)[2:])
-    st.altair_chart(chart(tl, calls, side, g, now), width="stretch")
+
+def _step(tl, calls, side, g, key, play, widget_prefix):
+    def move(d):
+        st.session_state[key] = min(max(st.session_state[key] + d, 0), len(calls) - 1)
+        st.session_state[play] = False
+
+    i = st.session_state[key]
+    c = calls.iloc[i]
+    now = c.elapsed
+    score = wp_at(tl, now)
+    mine_pts, opp_pts = (score.away_score, score.home_score) if side == g.away_team else \
+        (score.home_score, score.away_score)
+    opp = g.home_team if side == g.away_team else g.away_team
+    with st.container(border=True):
+        b = st.columns([1, 1, 1, 4], vertical_alignment="center")
+        b[0].button("◀ Previous", key=f"{widget_prefix}_prev", on_click=move, args=(-1,), disabled=i == 0,
+                    width="stretch")
+        b[1].button("Next ▶", key=f"{widget_prefix}_next", on_click=move, args=(1,),
+                    disabled=i == len(calls) - 1, type="primary", width="stretch")
+        if st.session_state.get(play):
+            if b[2].button("❚❚ Pause", key=f"{widget_prefix}_pause", width="stretch"):
+                st.session_state[play] = False
+                st.rerun()
+        elif b[2].button("▶ Play", key=f"{widget_prefix}_play", width="stretch"):
+            if i >= len(calls) - 1:
+                st.session_state[key] = 0
+            st.session_state[play], st.session_state[f"{play}_started"] = True, False
+            st.session_state[f"{play}_t"] = 0
+            st.rerun()
+        b[3].markdown(f"**Bench call {i + 1} of {len(calls)}** · {side} {int(mine_pts)}, {opp} {int(opp_pts)}")
+        st.markdown(call_line(c)[2:])
+        st.markdown(result_line(c))
+    st.altair_chart(chart(tl, calls, side, g, c.elapsed), width="stretch")
 
 
 def render(team, teams):
@@ -157,16 +208,28 @@ def render(team, teams):
     tl = timeline[timeline.game_id == gid].sort_values("elapsed", kind="stable").reset_index(drop=True)
     calls = subs[(subs.game_id == gid) & (subs.team == side)].sort_values("elapsed", kind="stable")
 
+    calls = calls.reset_index(drop=True)
     matched, differ = calls[calls.verdict == "match"], calls[calls.verdict == "ours"]
     judged = len(matched) + len(differ)
     gain = differ.wp_diff.fillna(0).sum()
     if judged:
         ui.kpis([(f"{len(matched)} of {judged}", f"{side} bench calls that matched our pick",
                   f"{len(calls) - judged} other check-ins had no clear best option", ui.BLUE),
-                 (f"{gain * 100:+.1f} pts", "win chance our picks would have added",
+                 (f"+{round(gain * 100)} pt{'s' if round(gain * 100) != 1 else ''}" if gain >= 0.005 else "Under 1 pt", "win chance our picks would have added",
                   "A model estimate, one typical 4-minute stint per call, not a sure result", ui.ORANGE)])
     else:
         st.markdown(f"No {side} bench call in this game had a clear best option.")
+    big = differ[differ.wp_diff.fillna(0) >= 0.0005]
+    if len(big):
+        b = big.loc[big.wp_diff.idxmax()]
+        st.markdown(f"<style>.st-key-rp_biggest {{ background:#fff4ec; border:2px solid {ui.ORANGE} !important; "
+                    "border-radius:12px; padding:12px 16px; }}</style>", unsafe_allow_html=True)
+        with st.container(key="rp_biggest"):
+            c2 = st.columns([5, 1.2], vertical_alignment="center")
+            c2[0].markdown(f"**Biggest missed call** · {call_line(b)[2:]}")
+            if c2[1].button("Go to it", key=f"rp_go_{gid}_{side}", width="stretch"):
+                st.session_state[f"rp_{gid}_{side}_step"] = int(b.name)
+                st.session_state[f"rp_{gid}_{side}_play"] = False
     step_view(tl, calls, side, g, f"rp_{gid}_{side}", "rp")
     with st.expander(f"The calls we'd change ({len(differ)})", expanded=False):
         every = st.toggle("Show every bench call", key="rp_all")
