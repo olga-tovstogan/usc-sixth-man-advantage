@@ -20,8 +20,8 @@ USC Sports Data Analytics Case Competition, November 2026 (MSBA round 1).
 
 |  |  |
 |---|---|
-| **1 · Make the call live** | Pick the minutes left, the score and their lineup. Get one name to send in, its win-chance value, and a Solid or Thin evidence tag. |
-| **2 · Pregame card** | A late-game call sheet: one first sub when up big, close, or down, and who to hold back. Pick the next opponent for the best sub against their starters and their bench, plus past games against them. |
+| **1 · Pregame card** | A late-game call sheet: one first sub when up big, close, or down, and who to hold back. Pick the next opponent for the best sub against their starters and their bench, plus past games against them. |
+| **2 · Make the call live** | Pick the minutes left, the score and their lineup. Get one name to send in, its win-chance value, and a Solid or Thin evidence tag. The opponent picked on the Pregame card shows as a label; the pick itself uses the whole season. |
 | **3 · Watch a game** | Replay any of your games. Press Play or step through each bench call and see whether it matched our pick, what ours was worth, and the biggest missed call. |
 | **4 · Plan the season** | The league map of impact vs. trust, your team's verdict, the wins left on the bench, and a slider for moving close-game minutes. |
 

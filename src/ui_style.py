@@ -106,8 +106,8 @@ h4 {{ font-size:1.05rem !important; font-weight:700 !important; }}
   .st-key-main_tabs [role="tab"] {{ padding:10px 7px !important; }}
   .st-key-main_tabs [role="tablist"] {{ gap:2px !important; padding:4px !important; }}
   .st-key-main_tabs [role="tab"] p::after {{ font-size:.8rem; }}
-  .st-key-main_tabs [role="tab"]:nth-child(1) p::after {{ content:"1 · Live call"; }}
-  .st-key-main_tabs [role="tab"]:nth-child(2) p::after {{ content:"2 · Pregame"; }}
+  .st-key-main_tabs [role="tab"]:nth-child(1) p::after {{ content:"1 · Pregame"; }}
+  .st-key-main_tabs [role="tab"]:nth-child(2) p::after {{ content:"2 · Live call"; }}
   .st-key-main_tabs [role="tab"]:nth-child(3) p::after {{ content:"3 · Watch"; }}
   .st-key-main_tabs [role="tab"]:nth-child(4) p::after {{ content:"4 · Season"; }}
 }}

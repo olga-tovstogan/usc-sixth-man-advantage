@@ -110,16 +110,18 @@ def how_to_use():
         st.markdown("**The problem.** When a game is close and nearly over, the coach picks which bench players go "
                     "in. Often they pick players the team does worse with, while better options sit. We call this the "
                     "**Bench Trust Gap**.\n\n"
-                    "**How to use it.** 1. Pick your team at the top. 2. Start with the first tab, the call to make right now. Every number "
+                    "**How to use it.** 1. Pick your team at the top. 2. Start with the first tab, your plan before tip-off, then the second for the call to make right now. Every number "
                     "updates for your team.\n\n"
                     "**The three numbers at the top.** Wins the whole league leaves on the bench; how much better the "
                     "bench players we'd play more did than the ones we'd sit, in games our labels never saw; and "
                     "your own team's wins left on the bench.")
     with g2:
-        st.markdown("**1 · Make the call live.** Set the minutes left and the score, rule out anyone hurt or tired, "
-                    "and read the best bench player to send in now, with the win chance it adds.\n\n"
-                    "**2 · Pregame card.** The same advice on one page: who to send in when a close game is going "
-                    "your way, when you're behind, and who to hold back. Download it for the bench.\n\n"
+        st.markdown("**1 · Pregame card.** Your plan on one page: who to send in when a close game is going "
+                    "your way, when you're behind, and who to hold back. Pick the next opponent to see how your "
+                    "subs did against them. Download it for the bench.\n\n"
+                    "**2 · Make the call live.** Set the minutes left and the score, rule out anyone hurt or tired, "
+                    "and read the best bench player to send in now, with the win chance it adds. The opponent you "
+                    "picked on the Pregame card shows at the top; the pick itself uses the whole season.\n\n"
                     "**3 · Watch a game.** One of your team's games, replayed. Press Next to step through each bench "
                     "call. The line is your team's chance of winning. Each dot is a substitution: blue = the "
                     "coach made the same call as our tool, orange = we'd have sent someone else. The numbers on "
@@ -400,7 +402,7 @@ if team:
 elif league:
     ui.kpis(league, short=_short[:len(league)])
 with st.container(key="main_tabs"):  # the key lets phones show shorter tab names (src/ui_style.py)
-    tab_game, tab_pre, tab_replay, tab_season = st.tabs(["1 · Make the call live", "2 · Pregame card",
+    tab_pre, tab_game, tab_replay, tab_season = st.tabs(["1 · Pregame card", "2 · Make the call live",
                                                          "3 · Watch a game", "4 · Plan the season"])
 # 3: one number every tab points back to
 _gap = wins_txt(_w) if team and _mv > 0 else None
@@ -419,7 +421,11 @@ with tab_replay:
 
 game_pick = None
 
-# ---------- Tab 1: During the Game ----------
+# Opponent chosen on the Pregame card (widget key sc_opp), shown on the live tab as a label only.
+_opp_pick = st.session_state.get("sc_opp")
+live_opp = _opp_pick if _opp_pick in TEAMS and _opp_pick != team else None
+
+# ---------- Tab 2: During the Game ----------
 with tab_game:
     st.markdown('<div class="section-tag">For the coach, on the bench tonight</div>', unsafe_allow_html=True)
     st.markdown("## Who should check in right now?")
@@ -524,7 +530,8 @@ with tab_game:
                         f'<span class="small">{tested_html(team, best.player)}</span>' if best is not None else "")
             st.markdown(
                 f'<div class="answer" style="--c:{BLUE if solid else "#5b6478"}">'
-                f'<div class="ctx">{TEAMS.get(team, team)} · {state} · {lineup_txt}{widen_note}</div>'
+                f'<div class="ctx">{TEAMS.get(team, team)}{" vs " + live_opp if live_opp else ""} · {state} · '
+                f'{lineup_txt}{widen_note}</div>'
                 f'<div class="main">{headline}</div>{wp_html}'
                 f'<div class="detail">{reason}</div>{note}'
                 f'<div style="margin-top:.6rem">{tag_html}</div></div>', unsafe_allow_html=True)
@@ -551,10 +558,20 @@ with tab_game:
                             'team did worse than in similar moments, so think twice before a change there.</p>',
                             unsafe_allow_html=True)
 
-    ui.next_step("<b>2 · Pregame card</b>: the same advice on one page.")
+        if team and not rank.empty:
+            # The pick never changes with the opponent: 3-4 games against one team give too few close minutes.
+            st.markdown('<p class="small">' + (
+                f"Same pick against any opponent: 3 or 4 games against {live_opp} are too few close minutes to "
+                f"change it. For a thin read on {live_opp}, see <b>Against {TEAMS.get(live_opp, live_opp)}</b> on "
+                "the Pregame card." if live_opp else
+                "Pick tonight's opponent on <b>1 · Pregame card</b> to label this view. The pick stays the same: "
+                "3 or 4 games against one team are too few close minutes to change it.") + '</p>',
+                unsafe_allow_html=True)
+
+    ui.next_step("<b>3 · Watch a game</b>: see these calls in a real game.")
 
 
-# ---------- Tab 2: Pregame card ----------
+# ---------- Tab 1: Pregame card ----------
 with tab_pre:
     st.markdown('<div class="section-tag">For the coach, before tip-off</div>', unsafe_allow_html=True)
     st.markdown("## Your close-game list")
@@ -611,7 +628,7 @@ with tab_pre:
                            icon=":material/print:")
         scouting_ui.render(team, TEAMS, opp)
 
-    ui.next_step("<b>3 · Watch a game</b>: see these calls in a real game.")
+    ui.next_step("<b>2 · Make the call live</b>: the same advice, one moment at a time during the game.")
 
 
 # ---------- Tab 3: After the Season ----------
@@ -921,4 +938,4 @@ with tab_season:
              "Minutes": "{:,.0f}"}), hide_index=True, width="stretch")
 
 with tab_season:
-    ui.next_step("Back to <b>1 · Make the call live</b> for tonight's game.")
+    ui.next_step("Back to <b>1 · Pregame card</b> for the next game.")
