@@ -222,7 +222,7 @@ def render(team, teams):
     if judged:
         ui.kpis([(f"{len(matched)} of {judged}", f"{side} bench calls that matched our pick",
                   f"{len(calls) - judged} other check-ins had no clear best option", ui.BLUE),
-                 (f"+{round(gain * 100)}%" if gain >= 0.005 else "Under 1%", "percentage points of win chance our picks would have added",
+                 (f"+{round(gain * 100)}" if gain >= 0.005 else "Under 1", "percentage points of win chance our picks would have added",
                   "A model estimate, one typical 4-minute stint per call, not a sure result", ui.ORANGE)])
     else:
         st.markdown(f"No {side} bench call in this game had a clear best option.")

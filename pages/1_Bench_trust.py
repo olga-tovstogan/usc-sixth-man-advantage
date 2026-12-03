@@ -861,6 +861,7 @@ with tab_season:
                 f'{x.trust:.0%} of minutes in close games): <b>{wins_txt(w)} more</b> from {minutes:,.0f} close-game minutes taken from {vs_who} '
                 f'<span class="tag" style="background:{tag[1]}">{tag[0]}</span>')
 
+    moved_up = set()  # own-bench players listed under "Moves on your own bench"
     if team and (g.team == team).any():
         mine = g[g.team == team]
         donors = mine[mine.quadrant == RETHINK]
@@ -873,8 +874,10 @@ with tab_season:
         if d_imp is not None and not own.empty:
             st.subheader("Moves on your own bench")
             # Each move alone, capped at doubling the player's own close-game minutes; moves are not additive.
+            movers = [x for x in own.head(3).itertuples() if x.hl_min >= 1 and worth(x) >= 0.1]
+            moved_up = {x.player for x in movers}
             moves = [move_line(x, "Move up in close games:", min(x.hl_min, donors.hl_min.sum()), d_imp, d_who)
-                     for x in own.head(3).itertuples() if x.hl_min >= 1 and worth(x) >= 0.1]
+                     for x in movers]
             st.markdown('<div class="verdict">' + ("<br>".join(moves) or
                         "No move on your own bench is worth 0.1 wins or more.") + '</div>', unsafe_allow_html=True)
         tgt = g[(g.quadrant == PLAY_MORE) & (g.team != team)].sort_values("impact", ascending=False)
@@ -920,7 +923,9 @@ with tab_season:
     ours = row.team == team
     advice = {PLAY_MORE: "we recommend giving this player more close-game minutes.",
               RETHINK: "we would look again at using this player when the game is close.",
-              KEEP: "your trust looks well placed." if ours else "the coach's trust looks well placed.",
+              KEEP: ("your trust is well placed, and they can take more: see Moves on your own bench above."
+                     if ours and row.player in moved_up else
+                     "your trust looks well placed." if ours else "the coach's trust looks well placed."),
               FINE: "a smaller, lower-pressure role looks right for now."}[row.quadrant]
     color = QUAD_COLORS[row.quadrant] if row.quadrant in (PLAY_MORE, RETHINK) else "#5b6478"
     # Player card (layout from Hazel's prototype): numbers, one strength, one weakness, label and evidence.

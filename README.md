@@ -92,7 +92,7 @@ python -m src.scouting                        # every game scored for Watch a ga
 If `data/processed/win_prob_grid.csv` is left from an older run, delete it before `src.pipeline` so the model is refit on 2025-26.
 </details>
 
-**Hosting:** Streamlit Community Cloud, branch `work-combined`, main file `app.py`.
+**Hosting:** Streamlit Community Cloud, branch `work-combined`, main file `streamlit_app.py` (`app.py` opens the same page).
 
 ## AI tool disclosure
 
