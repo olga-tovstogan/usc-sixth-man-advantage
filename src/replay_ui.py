@@ -93,9 +93,10 @@ def _chart(key, tl, calls, side, g, now=None):
 
 
 def wp_words(x):
-    """Win chance in whole points for coaches: '+2 points of win chance', 'under 1 point of win chance'."""
+    """Win chance in whole percentage points ('pts' alone always means scoreboard points per quarter)."""
     n = int(round(abs(x) * 100))
-    return "under 1 point of win chance" if n == 0 else f"{'+' if x >= 0 else '-'}{n} point{'s' if n != 1 else ''} of win chance"
+    return ("under 1 percentage point of win chance" if n == 0 else
+            f"{'+' if x >= 0 else '-'}{n} percentage point{'s' if n != 1 else ''} of win chance")
 
 
 def result_line(c):
@@ -221,7 +222,7 @@ def render(team, teams):
     if judged:
         ui.kpis([(f"{len(matched)} of {judged}", f"{side} bench calls that matched our pick",
                   f"{len(calls) - judged} other check-ins had no clear best option", ui.BLUE),
-                 (f"+{round(gain * 100)} pt{'s' if round(gain * 100) != 1 else ''}" if gain >= 0.005 else "Under 1 pt", "win chance our picks would have added",
+                 (f"+{round(gain * 100)}%" if gain >= 0.005 else "Under 1%", "percentage points of win chance our picks would have added",
                   "A model estimate, one typical 4-minute stint per call, not a sure result", ui.ORANGE)])
     else:
         st.markdown(f"No {side} bench call in this game had a clear best option.")
