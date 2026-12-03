@@ -14,7 +14,7 @@ USC Sports Data Analytics Case Competition, November 2026 (MSBA round 1).
 
 - **Trust barely tracks help.** Across 464 reserves, a player's share of close-game minutes and how much their team actually gains with them on the court are almost unrelated (r 0.12).
 - **Coaches keep leaning on the wrong players.** In the second half of the 2025-26 season, coaches gave players we'd flag "rethink" **2,712** close-game minutes and players we'd flag "play more" only **986**.
-- **It costs wins.** Moving some of those minutes to the same team's better options, never more than doubling anyone's minutes, is worth about **+9 wins** league-wide (a model estimate).
+- **It costs wins.** Moving some of those minutes to the same team's better options, never more than doubling anyone's minutes, is worth about **5 to 13 wins** league-wide (a model estimate; about 9 at the middle).
 
 ## What the Bench Trust Gap does
 
