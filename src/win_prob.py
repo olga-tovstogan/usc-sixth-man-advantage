@@ -1,9 +1,10 @@
 """Score-and-clock win-probability model and leverage index.
 
 Observed inputs only: period, remaining_time, home_score, away_score and the final
-score of each game in the supplied play-by-play files. The model is trained on earlier
-supplied seasons and evaluated out of sample on the analysis season, so the season
-being analysed never informs its own win probabilities.
+score of each game in the supplied play-by-play files. The shipped model
+(build_in_season, called by src.pipeline) is fit on the 2025-26 season itself; every
+reported accuracy number comes from a 2-fold cross-fit split by game, so it is out of
+fold. build() is the older multi-season variant, kept only as a robustness check.
 
 Outputs (local, recreated by running this module):
 - data/processed/win_prob_grid.csv: P(home win) on a margin x seconds-remaining grid

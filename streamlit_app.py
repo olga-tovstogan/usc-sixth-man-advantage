@@ -1,7 +1,7 @@
 """Dashboard entry point: the Bench trust page, the one judges and coaches see.
 
-Deploy this file (Streamlit Community Cloud "Main file path": streamlit_app.py, Python 3.12+).
-app.py still runs the older coach's detailed tool locally, from data/processed.
+Main file on Streamlit Community Cloud (branch work-combined, Python 3.12+).
+app.py opens the same page.
 """
 
 import streamlit as st

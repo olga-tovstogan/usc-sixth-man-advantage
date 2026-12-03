@@ -95,7 +95,7 @@ The main finding (trust barely tracks help) and the backtest (our number predict
 #### 9. Other context we checked
 
 - **Teammate quality.** Adjusting each stretch for how good the four teammates were barely moves anything: rankings correlate 0.999 with ours, 3 of 385 players change group, and stability is unchanged (0.37 vs 0.37). Comparing each player with their own team in the same moments already handles most of it, so we kept the simpler number.
-- **Protecting a lead vs chasing one.** A player's gap between minutes when you're ahead and minutes when you're behind repeats moderately (0.27 across 260 substitutes), so During the Game lets you pick "We're ahead" or "We're behind". Across the league, benches do better when trailing (+1.7 per quarter) than when leading (-2.6).
+- **Protecting a lead vs chasing one.** A player's gap between minutes when you're ahead and minutes when you're behind repeats moderately (0.27 across 260 substitutes), so the Pregame card gives separate picks for up big, close and down (inside 5 points either way, ahead and behind are pooled). Across the league, benches do better when trailing (+1.7 per quarter) than when leading (-2.6).
 - **Tiring within a stretch.** We see no sign that substitutes fade the longer they stay on: minutes 4 or more into a stretch go +0.3 per quarter compared with earlier minutes (range -0.1 to +0.8). A typical bench stretch lasts 4 minutes.
 
 #### 10. What we tested and dropped

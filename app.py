@@ -1,6 +1,6 @@
-"""Hosted dashboard entry point (Streamlit Community Cloud main file: app.py, branch work-combined).
+"""Dashboard entry point: opens the Bench trust page (pages/1_Bench_trust.py).
 
-Opens the Bench trust page, with the Game replay tab first. Same page as streamlit_app.py.
+Same page as streamlit_app.py, which is the main file on Streamlit Community Cloud.
 The older detailed coach tool still runs locally with `streamlit run coach_tool.py`.
 """
 
